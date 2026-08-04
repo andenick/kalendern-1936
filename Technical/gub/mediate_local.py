@@ -37,8 +37,14 @@ if _h:
 import bakeoff  # clean(), ref_for, eval_ids  # noqa: E402
 
 PROJ = _HERE.parent.parent
-VLM_RAW = PROJ / "Outputs" / "reads_eval" / "_vlm"
-READS_EVAL = PROJ / "Outputs" / "reads_eval"
+# Documented roots (README "Environment variables"). Defaults reproduce the historical
+# in-repo layout exactly, so behaviour is unchanged when neither variable is set.
+#   DATA_ROOT   -- tree holding the source material, i.e. <DATA_ROOT>/Inputs/...
+#   OUTPUT_ROOT -- tree everything is written under
+DATA_ROOT = Path(os.environ["DATA_ROOT"]) if os.environ.get("DATA_ROOT") else PROJ
+OUTPUT_ROOT = Path(os.environ["OUTPUT_ROOT"]) if os.environ.get("OUTPUT_ROOT") else PROJ / "Outputs"
+VLM_RAW = OUTPUT_ROOT / "reads_eval" / "_vlm"
+READS_EVAL = OUTPUT_ROOT / "reads_eval"
 # Served-VLM endpoint. Defaults to serve_model.ps1's default port (8080); override with
 # MEDIATOR_ENDPOINT (e.g. if you started the server with -Port 8090).
 ENDPOINT = os.environ.get("MEDIATOR_ENDPOINT", "http://127.0.0.1:8080")
@@ -60,7 +66,7 @@ CANDIDATES:
 
 
 def crop_for(pid: str, year: str) -> str:
-    p = PROJ / f"Outputs/regions_{year}" / f"{pid}.png"
+    p = OUTPUT_ROOT / f"regions_{year}" / f"{pid}.png"
     return str(p)
 
 

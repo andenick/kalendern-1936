@@ -27,6 +27,13 @@ import fitz  # PyMuPDF
 
 PROJ = Path(__file__).resolve().parent.parent.parent
 REG = PROJ / "Technical" / "volumes.json"
+# Documented roots (README "Environment variables"). Defaults reproduce the historical
+# in-repo layout exactly, so behaviour is unchanged when neither variable is set.
+#   DATA_ROOT   -- tree holding the source material, i.e. <DATA_ROOT>/Inputs/...
+#   OUTPUT_ROOT -- tree everything is written under
+DATA_ROOT = Path(os.environ["DATA_ROOT"]) if os.environ.get("DATA_ROOT") else PROJ
+OUTPUT_ROOT = Path(os.environ["OUTPUT_ROOT"]) if os.environ.get("OUTPUT_ROOT") else PROJ / "Outputs"
+
 
 
 def load_volume(volume_id: str) -> dict:
@@ -86,8 +93,8 @@ def main(argv) -> int:
     if vol["kind"] != "ocr_pdf":
         raise SystemExit(f"{args.volume} is kind={vol['kind']}, not ocr_pdf")
     year = vol["year"]
-    pdf = PROJ / vol["source_pdf"]
-    imgdir = PROJ / f"Inputs/Images_{year}"
+    pdf = DATA_ROOT / vol["source_pdf"]
+    imgdir = DATA_ROOT / f"Inputs/Images_{year}"
     worddir = PROJ / f"Technical/gub/words_{year}"
     imgdir.mkdir(parents=True, exist_ok=True)
     worddir.mkdir(parents=True, exist_ok=True)

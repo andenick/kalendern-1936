@@ -27,11 +27,18 @@ import gub_columns as gc  # noqa: E402
 from PIL import Image     # noqa: E402
 
 PROJ = _HERE.parent.parent
+# Documented roots (README "Environment variables"). Defaults reproduce the historical
+# in-repo layout exactly, so behaviour is unchanged when neither variable is set.
+#   DATA_ROOT   -- tree holding the source material, i.e. <DATA_ROOT>/Inputs/...
+#   OUTPUT_ROOT -- tree everything is written under
+DATA_ROOT = Path(os.environ["DATA_ROOT"]) if os.environ.get("DATA_ROOT") else PROJ
+OUTPUT_ROOT = Path(os.environ["OUTPUT_ROOT"]) if os.environ.get("OUTPUT_ROOT") else PROJ / "Outputs"
+
 NATIVE_PY = os.environ.get("NATIVE_PY", sys.executable)
 
 
 def stratified_body_pages(year: int, n: int) -> list[int]:
-    csvp = PROJ / "Outputs" / "Reports" / f"gub_quality_{year}_pages.csv"
+    csvp = OUTPUT_ROOT / "Reports" / f"gub_quality_{year}_pages.csv"
     body = [int(r["page"]) for r in csv.DictReader(csvp.open(encoding="utf-8"))
             if r["is_body"] == "1"]
     if not body:
@@ -55,9 +62,9 @@ def main(argv) -> int:
     subprocess.run([NATIVE_PY, str(_HERE / "gub_extract.py"), "--volume", args.volume,
                     "--pages", ",".join(str(p) for p in pages)], check=True)
 
-    regdir = PROJ / f"Outputs/regions_{year}"; regdir.mkdir(parents=True, exist_ok=True)
-    refdir = PROJ / f"Outputs/reads_gub/{year}"; refdir.mkdir(parents=True, exist_ok=True)
-    imgdir = PROJ / f"Inputs/Images_{year}"
+    regdir = OUTPUT_ROOT / f"regions_{year}"; regdir.mkdir(parents=True, exist_ok=True)
+    refdir = OUTPUT_ROOT / f"reads_gub/{year}"; refdir.mkdir(parents=True, exist_ok=True)
+    imgdir = DATA_ROOT / f"Inputs/Images_{year}"
     wdir = PROJ / f"Technical/gub/words_{year}"
 
     rows = []

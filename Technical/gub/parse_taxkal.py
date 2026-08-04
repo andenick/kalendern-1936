@@ -23,6 +23,13 @@ sys.path.insert(0, str(_HERE))
 import gub_columns as gc  # noqa: E402
 
 PROJ = _HERE.parent.parent
+# Documented roots (README "Environment variables"). Defaults reproduce the historical
+# in-repo layout exactly, so behaviour is unchanged when neither variable is set.
+#   DATA_ROOT   -- tree holding the source material, i.e. <DATA_ROOT>/Inputs/...
+#   OUTPUT_ROOT -- tree everything is written under
+DATA_ROOT = Path(os.environ["DATA_ROOT"]) if os.environ.get("DATA_ROOT") else PROJ
+OUTPUT_ROOT = Path(os.environ["OUTPUT_ROOT"]) if os.environ.get("OUTPUT_ROOT") else PROJ / "Outputs"
+
 DASHES = "–—―‒-"
 DASH_RE = re.compile(f"[{DASHES}]")
 LEAD_DASH = re.compile(rf"^\s*([{DASHES}](?:\s*[{DASHES}])*)\s*")
@@ -157,7 +164,7 @@ def main(argv) -> int:
     year = vol["year"]
     wdir = PROJ / f"Technical/gub/words_{year}"
     # body-page set from the quality CSV
-    qcsv = PROJ / "Outputs" / "Reports" / f"gub_quality_{year}_pages.csv"
+    qcsv = OUTPUT_ROOT / "Reports" / f"gub_quality_{year}_pages.csv"
     body = {int(r["page"]) for r in csv.DictReader(qcsv.open(encoding="utf-8")) if r["is_body"] == "1"}
 
     rows = []
@@ -173,7 +180,7 @@ def main(argv) -> int:
             parse_column(res["columns"][col]["body"], ctx, rows,
                          {"volume": args.volume, "year": year, "page": p, "region": col})
 
-    outd = PROJ / "Outputs" / "Data"; outd.mkdir(parents=True, exist_ok=True)
+    outd = OUTPUT_ROOT / "Data"; outd.mkdir(parents=True, exist_ok=True)
     cols = ["record_id", "volume", "year", "city", "page", "region", "surname",
             "given_names", "title", "location", "municipal_income", "state_income",
             "is_continuation_surname", "is_same_person_2nd_loc", "is_wife", "is_company", "raw"]

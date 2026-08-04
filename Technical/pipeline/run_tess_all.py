@@ -17,8 +17,12 @@ _HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(_HERE))
 import s4_engines as s4  # noqa: E402
 
-REGIONS = _HERE.parent.parent / "Outputs" / "regions"
-OUT = _HERE.parent.parent / "Outputs" / "reads" / "tesseract"
+PROJ = _HERE.parent.parent
+# Documented root; default reproduces the historical in-repo layout.
+OUTPUT_ROOT = (Path(os.environ["OUTPUT_ROOT"]) if os.environ.get("OUTPUT_ROOT")
+               else PROJ / "Outputs")
+REGIONS = OUTPUT_ROOT / "regions"
+OUT = OUTPUT_ROOT / "reads" / "tesseract"
 OUT.mkdir(parents=True, exist_ok=True)
 
 

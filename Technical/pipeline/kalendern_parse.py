@@ -27,8 +27,14 @@ import csv, json, re, unicodedata
 from pathlib import Path
 
 PROJ = Path(__file__).resolve().parent.parent.parent
-READS = PROJ / "Outputs" / "reads" / "dots.ocr"
-OUTD = PROJ / "Outputs" / "Data"
+# Documented roots (README "Environment variables"). Defaults reproduce the historical
+# in-repo layout exactly, so behaviour is unchanged when neither variable is set.
+#   DATA_ROOT   -- tree holding the source material, i.e. <DATA_ROOT>/Inputs/...
+#   OUTPUT_ROOT -- tree everything is written under
+DATA_ROOT = Path(os.environ["DATA_ROOT"]) if os.environ.get("DATA_ROOT") else PROJ
+OUTPUT_ROOT = Path(os.environ["OUTPUT_ROOT"]) if os.environ.get("OUTPUT_ROOT") else PROJ / "Outputs"
+READS = OUTPUT_ROOT / "reads" / "dots.ocr"
+OUTD = OUTPUT_ROOT / "Data"
 OUTD.mkdir(parents=True, exist_ok=True)
 
 PARISHES = {"A", "Bk", "Bm", "E", "Ee", "G", "H", "Hö", "J", "Jh", "Kh", "Kl",

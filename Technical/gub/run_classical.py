@@ -12,13 +12,24 @@ from __future__ import annotations
 import os
 os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")
 os.environ.setdefault("PYTHONUTF8", "1")
-import argparse, csv, sys, time
+import argparse, csv, shutil, sys, time
 from pathlib import Path
 
 _HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(_HERE.parent / "pipeline"))
 PROJ = _HERE.parent.parent
-TESS = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+# Documented roots (README "Environment variables"). Defaults reproduce the historical
+# in-repo layout exactly, so behaviour is unchanged when neither variable is set.
+#   DATA_ROOT   -- tree holding the source material, i.e. <DATA_ROOT>/Inputs/...
+#   OUTPUT_ROOT -- tree everything is written under
+DATA_ROOT = Path(os.environ["DATA_ROOT"]) if os.environ.get("DATA_ROOT") else PROJ
+OUTPUT_ROOT = Path(os.environ["OUTPUT_ROOT"]) if os.environ.get("OUTPUT_ROOT") else PROJ / "Outputs"
+
+# Tesseract binary: TESSERACT_EXE env var > the historical Windows default > PATH lookup.
+_TESS_DEFAULT = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+TESS = (os.environ.get("TESSERACT_EXE")
+        or (_TESS_DEFAULT if Path(_TESS_DEFAULT).exists() else None)
+        or shutil.which("tesseract") or _TESS_DEFAULT)
 
 
 def run_tesseract(crop_path: str, lang="swe", psm=4) -> str:
@@ -44,7 +55,7 @@ def main(argv) -> int:
         fn = ENGINES.get(eng)
         if not fn:
             print(f"  skip unknown engine {eng}"); continue
-        outd = PROJ / "Outputs" / "reads_eval" / eng
+        outd = OUTPUT_ROOT / "reads_eval" / eng
         outd.mkdir(parents=True, exist_ok=True)
         n = 0; t0 = time.time()
         for r in rows:

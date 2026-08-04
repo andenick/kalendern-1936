@@ -39,8 +39,14 @@ sys.path.insert(0, str(_HERE))
 import s6_assemble  # noqa: E402
 
 PROJ = _HERE.parent.parent
-READS = PROJ / "Outputs" / "reads"
-OUTD = PROJ / "Outputs" / "Data"
+# Documented roots (README "Environment variables"). Defaults reproduce the historical
+# in-repo layout exactly, so behaviour is unchanged when neither variable is set.
+#   DATA_ROOT   -- tree holding the source material, i.e. <DATA_ROOT>/Inputs/...
+#   OUTPUT_ROOT -- tree everything is written under
+DATA_ROOT = Path(os.environ["DATA_ROOT"]) if os.environ.get("DATA_ROOT") else PROJ
+OUTPUT_ROOT = Path(os.environ["OUTPUT_ROOT"]) if os.environ.get("OUTPUT_ROOT") else PROJ / "Outputs"
+READS = OUTPUT_ROOT / "reads"
+OUTD = OUTPUT_ROOT / "Data"
 OUTD.mkdir(parents=True, exist_ok=True)
 PAGEJSON = OUTD / "pages"
 PAGEJSON.mkdir(exist_ok=True)

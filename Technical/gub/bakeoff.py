@@ -24,9 +24,15 @@ sys.path.insert(0, str(_HERE))
 import punct_scorer as ps  # noqa: E402
 
 PROJ = _HERE.parent.parent
-REPORTS = PROJ / "Outputs" / "Reports"
-VLM_RAW = PROJ / "Outputs" / "reads_eval" / "_vlm"
-READS_EVAL = PROJ / "Outputs" / "reads_eval"
+# Documented roots (README "Environment variables"). Defaults reproduce the historical
+# in-repo layout exactly, so behaviour is unchanged when neither variable is set.
+#   DATA_ROOT   -- tree holding the source material, i.e. <DATA_ROOT>/Inputs/...
+#   OUTPUT_ROOT -- tree everything is written under
+DATA_ROOT = Path(os.environ["DATA_ROOT"]) if os.environ.get("DATA_ROOT") else PROJ
+OUTPUT_ROOT = Path(os.environ["OUTPUT_ROOT"]) if os.environ.get("OUTPUT_ROOT") else PROJ / "Outputs"
+REPORTS = OUTPUT_ROOT / "Reports"
+VLM_RAW = OUTPUT_ROOT / "reads_eval" / "_vlm"
+READS_EVAL = OUTPUT_ROOT / "reads_eval"
 YEARS = ["1912", "1914"]
 
 _YAML = re.compile(r"^\s*---\s*\n.*?\n---\s*\n", re.S)
@@ -43,7 +49,7 @@ def clean(t: str) -> str:
 
 
 def ref_for(year: str, pid: str) -> str:
-    p = PROJ / "Outputs" / "reads_gub" / year / f"{pid}.txt"
+    p = OUTPUT_ROOT / "reads_gub" / year / f"{pid}.txt"
     return p.read_text(encoding="utf-8", errors="replace") if p.exists() else ""
 
 

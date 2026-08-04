@@ -45,13 +45,16 @@ pip install -r requirements.txt
 
 ### Environment variables
 
-Inputs are read from `DATA_ROOT`, outputs written to `OUTPUT_ROOT` (defaults `./data`,
-`./outputs`). Additional optional vars point at external tools/assets:
+Inputs are read from `DATA_ROOT`, outputs written to `OUTPUT_ROOT`. Both are honoured by
+every path-consuming module; the defaults keep everything inside the checkout, so an
+unconfigured clone behaves exactly as before. Source material is expected at
+`<DATA_ROOT>/Inputs/...` (e.g. `Inputs/GUB0128142.pdf`, `Inputs/Images/`), matching the
+`source_pdf` / `image_dir` entries in `Technical/volumes.json`.
 
 | Variable | Purpose | Default |
 |---|---|---|
-| `DATA_ROOT` | source scans / PDFs (`Inputs/...`) | `data` |
-| `OUTPUT_ROOT` | pipeline outputs | `outputs` |
+| `DATA_ROOT` | tree holding the source scans / PDFs, read as `<DATA_ROOT>/Inputs/...` | the repository root |
+| `OUTPUT_ROOT` | tree everything is written under | `<repo>/Outputs` |
 | `NATIVE_PY` | Python interpreter for CPU OCR steps | current interpreter |
 | `CONSENSUS_HARNESS` | dir containing `consensus_entropy.py` (multi-engine fusion); a dependency-free fallback is embedded | unset → fallback |
 | `LLAMA_SERVER` | path to a llama.cpp `llama-server` build (VLM serving) | `llama-server.exe` on PATH |
@@ -61,15 +64,42 @@ Inputs are read from `DATA_ROOT`, outputs written to `OUTPUT_ROOT` (defaults `./
 | `GOLD_DIR` | human-verified gold pages (training/eval) | `data/gold` |
 | `MODEL_DIR` | base model for LoRA fine-tuning | `models/LightOnOCR-2-1B` |
 | `EVAL_HARNESS` | dir containing eval `scorers` (optional) | unset |
+| `TESSERACT_EXE` | Tesseract binary | the standard Windows install path if present, else `tesseract` on `PATH` |
+| `KRAKEN_EXE` | Kraken binary | in-repo `experiments/kraken_venv` if present, else `kraken` on `PATH` |
+| `KRAKEN_MODELS` | dir of Kraken `*.mlmodel` recognition models | `Technical/experiments/kraken_models` |
+| `MEDIATOR_ENDPOINT` | served-VLM endpoint used by `gub/mediate_local.py --mode vlm` | `http://127.0.0.1:8080` |
 
 Copy `.env.example` to `.env` and edit if you prefer a dotenv file.
 
 ### Run
 
 ```bash
-python Technical/run_volume.py --list
-python Technical/run_volume.py --volume taxkal_1912
+python Technical/run_volume.py --list                   # works from a clean clone
+python Technical/run_volume.py --volume taxkal_1912     # needs that volume's source PDF
 ```
+
+### What is runnable from a clone, and what is not
+
+Be aware before you start:
+
+- **`--list`** works with nothing installed beyond `requirements.txt`.
+- **The 1912 / 1914 `ocr_pdf` path is fully automated** (`gub_extract` → `gub_quality` →
+  `parse_taxkal`) once you supply the volume's source PDF at the path named in
+  `Technical/volumes.json`. See [`data/MANIFEST.md`](data/MANIFEST.md) for where to get it.
+- **The 1936 `image_scans` path is NOT automated.** `run_volume.py --volume stockholm_1936`
+  prints a manual step list and runs nothing. The step that drives a served VLM over every
+  column crop is done by a batch driver that is **not part of this repository** — you must
+  supply your own. The stages either side of it (`run_crop_all`, `run_tess_all`,
+  `run_assemble_all`, `kalendern_parse`) are shipped and run on their own.
+- **Two modules need an external component that does not ship here**:
+  `pipeline/s3_fuse.py` and `gub/mediate_local.py` require a `consensus_entropy` module
+  (point `CONSENSUS_HARNESS` at it); `mediate_local.py --mode vlm` additionally requires an
+  `http_client` module. Both import cleanly and fail with an explicit message telling you
+  what is missing — they never silently degrade. `pipeline/agreement_report.py` computes
+  gold-free cross-engine agreement with a **self-contained fallback** and needs nothing
+  external.
+- **`pipeline/s5_correct.py` (LM post-correction) is optional and not wired into any
+  runner**; call it directly if you want it.
 
 ## API keys — bring your own
 

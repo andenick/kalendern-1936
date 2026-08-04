@@ -27,12 +27,19 @@ import gub_columns as gc  # noqa: E402
 from PIL import Image     # noqa: E402
 
 PROJ = _HERE.parent.parent
+# Documented roots (README "Environment variables"). Defaults reproduce the historical
+# in-repo layout exactly, so behaviour is unchanged when neither variable is set.
+#   DATA_ROOT   -- tree holding the source material, i.e. <DATA_ROOT>/Inputs/...
+#   OUTPUT_ROOT -- tree everything is written under
+DATA_ROOT = Path(os.environ["DATA_ROOT"]) if os.environ.get("DATA_ROOT") else PROJ
+OUTPUT_ROOT = Path(os.environ["OUTPUT_ROOT"]) if os.environ.get("OUTPUT_ROOT") else PROJ / "Outputs"
+
 GOLD_DIR = Path(os.environ.get("GOLD_DIR", "data/gold"))
 NATIVE_PY = os.environ.get("NATIVE_PY", sys.executable)
 
 
 def select_pages(year: int, n: int, min_conf: float, min_entry: int, max_ad: int) -> list[int]:
-    csvp = PROJ / "Outputs" / "Reports" / f"gub_quality_{year}_pages.csv"
+    csvp = OUTPUT_ROOT / "Reports" / f"gub_quality_{year}_pages.csv"
     good = []
     for r in csv.DictReader(csvp.open(encoding="utf-8")):
         if (r["is_body"] == "1" and float(r["gutter_conf"]) >= min_conf
@@ -64,7 +71,7 @@ def main(argv) -> int:
                     "--pages", ",".join(str(p) for p in pages)], check=True)
 
     dsdir = _HERE / f"dataset_{year}"; dsdir.mkdir(parents=True, exist_ok=True)
-    imgdir = PROJ / f"Inputs/Images_{year}"
+    imgdir = DATA_ROOT / f"Inputs/Images_{year}"
     wdir = PROJ / f"Technical/gub/words_{year}"
     rows = []
     n_pairs = 0

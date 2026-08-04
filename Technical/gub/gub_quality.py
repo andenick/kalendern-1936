@@ -23,6 +23,13 @@ sys.path.insert(0, str(_HERE))
 import gub_columns as gc  # noqa: E402
 
 PROJ = _HERE.parent.parent
+# Documented roots (README "Environment variables"). Defaults reproduce the historical
+# in-repo layout exactly, so behaviour is unchanged when neither variable is set.
+#   DATA_ROOT   -- tree holding the source material, i.e. <DATA_ROOT>/Inputs/...
+#   OUTPUT_ROOT -- tree everything is written under
+DATA_ROOT = Path(os.environ["DATA_ROOT"]) if os.environ.get("DATA_ROOT") else PROJ
+OUTPUT_ROOT = Path(os.environ["OUTPUT_ROOT"]) if os.environ.get("OUTPUT_ROOT") else PROJ / "Outputs"
+
 DASHES = "–—―‒-"
 _CLEAN_INCOME = re.compile(r"\d[\d ]*[–—]\s*\d")          # em/en dash between digits
 _DIRTY_INCOME = re.compile(r"\d{3,}[ \-]+\d{3,}")          # space/hyphen-separated pair
@@ -98,7 +105,7 @@ def main(argv) -> int:
     }
 
     # write per-page CSV
-    outd = PROJ / "Outputs" / "Reports"
+    outd = OUTPUT_ROOT / "Reports"
     outd.mkdir(parents=True, exist_ok=True)
     with (outd / f"gub_quality_{year}_pages.csv").open("w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)

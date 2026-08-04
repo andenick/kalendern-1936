@@ -29,6 +29,7 @@ os.environ.setdefault("PYTHONIOENCODING", "utf-8")
 os.environ.setdefault("PYTHONUTF8", "1")
 
 import argparse
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -44,18 +45,35 @@ import s2_column_split as s2  # noqa: E402
 # --- project paths --------------------------------------------------------- #
 import os
 PROJ = Path(__file__).resolve().parents[2]  # repo root (.../Kalendern)
-DATA_ROOT = Path(os.environ.get("DATA_ROOT", "data"))
-OUTPUT_ROOT = Path(os.environ.get("OUTPUT_ROOT", "outputs"))
+# Defaults reproduce the in-repo layout the rest of the pipeline uses.
+DATA_ROOT = Path(os.environ["DATA_ROOT"]) if os.environ.get("DATA_ROOT") else PROJ
+OUTPUT_ROOT = Path(os.environ["OUTPUT_ROOT"]) if os.environ.get("OUTPUT_ROOT") else PROJ / "Outputs"
 IMAGES = DATA_ROOT / "Inputs" / "Images"
 REGIONS = OUTPUT_ROOT / "regions"
 READS = OUTPUT_ROOT / "reads"
 
 # --- system tool locations ------------------------------------------------- #
-TESSERACT_EXE = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
-KRAKEN_EXE = str(
-    PROJ / "Technical" / "experiments" / "kraken_venv" / "Scripts" / "kraken.exe"
+# Each is overridable by an env var of the same name. The fallbacks are the historical
+# Windows defaults; when one is absent we look the tool up on PATH before giving up, so
+# a Linux/macOS clone with tesseract/kraken installed normally needs no configuration.
+def _tool(env_var: str, default: str, exe_name: str) -> str:
+    v = os.environ.get(env_var)
+    if v:
+        return v
+    if Path(default).exists():
+        return default
+    return shutil.which(exe_name) or default
+
+
+TESSERACT_EXE = _tool("TESSERACT_EXE", r"C:\Program Files\Tesseract-OCR\tesseract.exe",
+                      "tesseract")
+KRAKEN_EXE = _tool(
+    "KRAKEN_EXE",
+    str(PROJ / "Technical" / "experiments" / "kraken_venv" / "Scripts" / "kraken.exe"),
+    "kraken",
 )
-KRAKEN_MODELS = PROJ / "Technical" / "experiments" / "kraken_models"
+KRAKEN_MODELS = Path(os.environ.get(
+    "KRAKEN_MODELS", PROJ / "Technical" / "experiments" / "kraken_models"))
 
 
 # --------------------------------------------------------------------------- #
