@@ -2,8 +2,9 @@
 
 NOTE on version: surya-ocr 0.20.0 ("Surya 2") dropped in-process torch
 inference -- it is now a *client* to an external VLM server (vLLM-in-Docker, or
-a spawned `llama-server`). Neither is permitted/available here (no Docker; the
-task forbids launching llama-server). 0.17.1 is the last fully torch-native
+a spawned server process). This pipeline pins 0.17.1 to keep Surya fully
+in-process: no Docker daemon and no separate inference server are required.
+0.17.1 is the last fully torch-native
 release: it runs layout + reading-order + text recognition entirely in-process
 on the GPU (sm_120 via torch 2.11+cu128). It is the same Surya model family,
 exercised programmatically -- exactly what the pipeline needs.

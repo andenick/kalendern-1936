@@ -1,0 +1,36 @@
+{
+  "_comment": [
+    "Example serve config for serve_model.ps1. Copy this file to serve_config.json",
+    "(next to serve_model.ps1), or point the SERVE_CONFIG env var at your own copy,",
+    "then edit 'server' and 'models_dir' to match your machine.",
+    "'server' is a llama.cpp llama-server build; 'models_dir' holds the GGUF weights.",
+    "Only models with \"status\": \"ok\" will be launched - set a model's status to",
+    "anything else (with a 'note') to keep it registered but refused.",
+    "None of the model files below ship with this repository; download them yourself",
+    "from the upstream projects (see data/MANIFEST.md and requirements.txt)."
+  ],
+  "server": "C:\\path\\to\\llama.cpp\\llama-server.exe",
+  "models_dir": "C:\\path\\to\\gguf_models",
+  "port": 8080,
+  "common": ["--n-gpu-layers", "999", "--no-warmup"],
+  "models": {
+    "GLM-OCR": {
+      "status": "ok",
+      "model": "glm-ocr.gguf",
+      "mmproj": "glm-ocr-mmproj.gguf",
+      "extra": ["--ctx-size", "8192"]
+    },
+    "dots.ocr": {
+      "status": "ok",
+      "model": "dots-ocr.gguf",
+      "mmproj": "dots-ocr-mmproj.gguf",
+      "extra": ["--ctx-size", "8192"]
+    },
+    "example-refused-model": {
+      "status": "untested",
+      "model": "some-model.gguf",
+      "mmproj": "some-model-mmproj.gguf",
+      "note": "Registered but not verified on this corpus; set status to 'ok' to enable."
+    }
+  }
+}

@@ -79,6 +79,10 @@ dist/
 build/
 *.egg-info/
 
+# ---- Local machine config (real paths; the .example files are tracked) ----
+Technical/vlm/serve_config.json
+!Technical/vlm/serve_config.json.example
+
 # ---- Secrets / keys ----
 .env
 *.env

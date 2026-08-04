@@ -56,6 +56,8 @@ Inputs are read from `DATA_ROOT`, outputs written to `OUTPUT_ROOT` (defaults `./
 | `CONSENSUS_HARNESS` | dir containing `consensus_entropy.py` (multi-engine fusion); a dependency-free fallback is embedded | unset → fallback |
 | `LLAMA_SERVER` | path to a llama.cpp `llama-server` build (VLM serving) | `llama-server.exe` on PATH |
 | `MODELS_DIR` | dir holding the GGUF OCR/VLM model files | `models` |
+| `SERVE_CONFIG` | path to the VLM serve config used by `Technical/vlm/serve_model.ps1` (copy `Technical/vlm/serve_config.json.example`) | `Technical/vlm/serve_config.json` |
+| `GPU_GUARD_PATTERN` | regex; if any `python.exe` command line matches, `serve_model.ps1` aborts instead of contending for the GPU | unset → no guard |
 | `GOLD_DIR` | human-verified gold pages (training/eval) | `data/gold` |
 | `MODEL_DIR` | base model for LoRA fine-tuning | `models/LightOnOCR-2-1B` |
 | `EVAL_HARNESS` | dir containing eval `scorers` (optional) | unset |

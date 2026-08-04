@@ -2,6 +2,7 @@
 # Idempotent: if a healthy server is already up on the port, returns immediately. Orphan-GPU-python abort.
 # Model registry + paths come from a shared serve config (location via the SERVE_CONFIG env var,
 # default ./serve_config.json next to this script). status!=ok models are refused (no wasted health wait).
+# FIRST RUN: copy serve_config.json.example -> serve_config.json and edit the paths.
 #   .\serve_model.ps1 -Model GLM-OCR
 #   .\serve_model.ps1 -Model GLM-OCR -Port 8090 -DryRun
 #
@@ -33,7 +34,12 @@ $RH = $PSScriptRoot
 
 # --- load shared serve config (env SERVE_CONFIG overrides location) ---
 $CfgPath = if ($env:SERVE_CONFIG) { $env:SERVE_CONFIG } else { Join-Path $PSScriptRoot "serve_config.json" }
-if (-not (Test-Path $CfgPath)) { Write-Host "FATAL: serve config not found at $CfgPath (set SERVE_CONFIG)"; exit 8 }
+if (-not (Test-Path $CfgPath)) {
+  Write-Host "FATAL: serve config not found at $CfgPath"
+  Write-Host "  Fix: copy '$(Join-Path $PSScriptRoot 'serve_config.json.example')' to '$(Join-Path $PSScriptRoot 'serve_config.json')' and edit"
+  Write-Host "       the 'server' and 'models_dir' paths, or point the SERVE_CONFIG env var at your own config."
+  exit 8
+}
 try { $cfg = Get-Content -Raw -Path $CfgPath | ConvertFrom-Json } catch { Write-Host "FATAL: cannot parse $CfgPath : $($_.Exception.Message)"; exit 8 }
 
 # server + models dir: env override > config
@@ -70,9 +76,13 @@ if ($DryRun) {
 # per-model environment (e.g. suppress Qianfan's layout-as-thinking)
 if ($entry.env) { foreach ($p in $entry.env.PSObject.Properties) { Set-Item -Path "Env:\$($p.Name)" -Value $p.Value } }
 
-# orphan GPU python guard (never blanket-kill; abort instead)
-$orphans = Get-CimInstance Win32_Process -Filter "Name='python.exe'" | Where-Object { $_.CommandLine -match 'hopperline|run_rscd|gpu_compose|gpu_namer|engine.server' }
-if ($orphans) { Write-Host "ABORT: orphan GPU python(s) present"; exit 2 }
+# Optional orphan-GPU-process guard (never blanket-kill; abort instead).
+# Set GPU_GUARD_PATTERN to a regex matching YOUR long-running GPU python jobs, so this
+# script refuses to start a server that would contend for the same GPU. Unset = no guard.
+if ($env:GPU_GUARD_PATTERN) {
+  $orphans = Get-CimInstance Win32_Process -Filter "Name='python.exe'" | Where-Object { $_.CommandLine -match $env:GPU_GUARD_PATTERN }
+  if ($orphans) { Write-Host "ABORT: GPU python process(es) matching GPU_GUARD_PATTERN are running"; exit 2 }
+}
 
 # already healthy?
 try { if ((Invoke-WebRequest "$ENDPOINT/health" -UseBasicParsing -TimeoutSec 3).StatusCode -eq 200) {
