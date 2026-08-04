@@ -3,7 +3,9 @@
 """kalendern_parse.py -- decode the comma-based tax-directory records from the
 canonical dots.ocr column reads into a structured table (CPU-only, deterministic).
 
-Implements Jakob's domain spec (Inputs/Reference/KALENDERN_JAKOB_SPEC.md):
+Implements the 1936 entry grammar (the authoritative internal spec document is not
+part of this repository; the grammar it defines is restated in full below, and the
+sibling 1912/1914 grammar is documented in Technical/gub/SCHEMA_1912_1914.md):
   entry = Surname, First-initials, Title, Location(parish code | municipality),
           municipal_income - state_income
   - leading "-"  : ditto surname from the entry above (recursive)

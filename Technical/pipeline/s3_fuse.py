@@ -12,10 +12,20 @@ agreement as the quality signal. There is no ground truth; agreement IS the
 signal (the Consensus-Entropy thesis, arXiv 2504.11101): a line where the
 engines converge is trustworthy; a line where they scatter is suspect.
 
-REUSES the shared consensus machinery:
+REQUIRES AN OPTIONAL EXTERNAL COMPONENT. This stage delegates the consensus step
+to a separate ``consensus_entropy`` module:
   - ``consensus_entropy.ce_consensus_cluster(cands, sim_thresh)`` -> per-line
     inverse-entropy-weighted consensus pick + agreement fraction + CEResult
     (carrying delta, the low-consensus escalation signal).
+That module is NOT bundled with this repository and is not available on PyPI --
+it is an external harness you must supply (point ``CONSENSUS_HARNESS`` at the
+directory containing ``consensus_entropy.py``, or make it importable on
+``PYTHONPATH``). Importing this module without it SUCCEEDS, but calling
+``align_engine_lines`` / ``fuse_region`` raises ``ConsensusHarnessUnavailable``
+with instructions -- this stage never silently degrades.
+If you only need gold-free cross-engine agreement scoring, use
+``pipeline/agreement_report.py`` instead: it carries a self-contained,
+dependency-free fallback and needs nothing external.
 
 The hard part for column reads is ALIGNMENT: each engine emits its own list of
 lines for the same column, and those lists are *approximately parallel* (same
@@ -52,11 +62,38 @@ _HARNESS = os.environ.get("CONSENSUS_HARNESS")
 if _HARNESS and _HARNESS not in sys.path:
     sys.path.insert(0, _HARNESS)
 
-from consensus_entropy import (  # noqa: E402
-    ce_consensus_cluster,
-    similarity,
-    ned,
+
+
+class ConsensusHarnessUnavailable(ImportError):
+    """Raised when the external ``consensus_entropy`` module is not importable."""
+
+
+_CE_IMPORT_ERROR = None
+try:
+    from consensus_entropy import (  # noqa: E402
+        ce_consensus_cluster,
+        similarity,
+        ned,
+    )
+except Exception as _exc:  # noqa: BLE001 - every import failure is handled alike
+    ce_consensus_cluster = similarity = ned = None  # type: ignore[assignment]
+    _CE_IMPORT_ERROR = _exc
+
+_CE_MISSING_MSG = (
+    "s3_fuse requires the external 'consensus_entropy' module, which is NOT bundled "
+    "with this repository and is not installable from PyPI.\n"
+    "  Fix: supply a consensus_entropy.py exposing ce_consensus_cluster(cands, sim_thresh), "
+    "similarity(a, b) and ned(a, b); then set CONSENSUS_HARNESS to the directory "
+    "containing it, or put it on PYTHONPATH.\n"
+    "  Alternative: pipeline/agreement_report.py computes gold-free cross-engine agreement "
+    "with a self-contained fallback and needs no external module."
 )
+
+
+def require_consensus_harness() -> None:
+    """Raise a clear, actionable error if the external CE module is unavailable."""
+    if ce_consensus_cluster is None:
+        raise ConsensusHarnessUnavailable(_CE_MISSING_MSG) from _CE_IMPORT_ERROR
 
 
 # --------------------------------------------------------------------------- #
@@ -111,6 +148,8 @@ def align_engine_lines(
 ) -> List[Dict[str, Optional[str]]]:
     """Align the parallel per-engine line lists into a list of "slots".
 
+    Requires the external consensus harness (see module docstring).
+
     Each slot is a dict ``{engine_name: line_or_None}`` -- the engines' reads of
     one physical line. Because the lists are approximately parallel and ordered,
     we use the engine with the MOST lines as the spine and, for every other
@@ -122,6 +161,7 @@ def align_engine_lines(
 
     No gold is used anywhere; alignment is purely engine-vs-engine similarity.
     """
+    require_consensus_harness()
     names = [n for n, ls in engine_lines.items() if ls]
     if not names:
         return []
@@ -202,7 +242,12 @@ def fuse_region(
       mean_agreement      mean per-line agreement = the region quality signal.
       mean_delta          mean per-line CE delta (low-consensus / escalation).
       n_engines, engines  bookkeeping.
+
+    Raises ``ConsensusHarnessUnavailable`` if the external ``consensus_entropy``
+    module is not importable (see the module docstring) -- this stage does not
+    fall back to a degraded fusion.
     """
+    require_consensus_harness()
     engines = [n for n, t in engine_texts.items() if (t and t.strip())]
     if not engines:
         return {
@@ -316,10 +361,14 @@ def load_engine_reads(
 # --------------------------------------------------------------------------- #
 # Self-test / smoke
 # --------------------------------------------------------------------------- #
-def _smoke() -> None:
+def _smoke() -> int:
     import io
 
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
+    if ce_consensus_cluster is None:
+        print("=== s3_fuse smoke: SKIPPED ===")
+        print(_CE_MISSING_MSG)
+        return 2
     # Three "engines" reading the same 4-line Swedish column, with the kinds of
     # disagreement real OCR produces (a confident-majority line, a scattered
     # line, a dropped line, a split line).
@@ -359,7 +408,8 @@ def _smoke() -> None:
     assert res["n_engines"] == 3
     assert 0.0 <= res["mean_agreement"] <= 1.0
     print("SMOKE_OK")
+    return 0
 
 
 if __name__ == "__main__":
-    _smoke()
+    raise SystemExit(_smoke())

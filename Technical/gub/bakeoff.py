@@ -5,7 +5,9 @@ GUB reference and emit a leaderboard (CER + comma/dash/field-integrity metrics).
 
 Inputs (per volume year):
   refs:      Outputs/reads_gub/<year>/<page_id>.txt        (GUB coordinate-split body)
-  VLM reads: Outputs/reads_eval/_vlm/<page_id>__<model>.txt (from race_e2e --outdir)
+  VLM reads: Outputs/reads_eval/_vlm/<page_id>__<model>.txt
+             (written by your own VLM batch driver -- none ships with this repo;
+              see run_volume.py's image_scans step list)
   classical: Outputs/reads_eval/<engine>/<page_id>.txt      (from run_classical.py)
 
 Output: Outputs/Reports/BAKEOFF_LEADERBOARD.md + bakeoff_scores.csv

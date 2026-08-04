@@ -3,14 +3,16 @@
 """gub_quality_sample.py -- Phase 1 Part B prep: crop column images + write GUB reference
 text + a dots.ocr race manifest for a stratified body-page sample of a GUB volume.
 
-After this, run dots.ocr over the manifest (serve_model.ps1 + race_e2e.py), then score
-the dots.ocr reads vs the GUB references with score_gub_agreement.py.
+After this, serve a VLM (vlm/serve_model.ps1) and run it over the manifest with your
+own batch driver -- no such driver ships with this repository -- writing one .txt per
+crop into Outputs/reads_eval/. The GUB reference text written here is what you then
+score those reads against; bakeoff.py does that scoring and emits the leaderboard.
 
   python gub_quality_sample.py --volume taxkal_1912 --n 10
 Outputs:
   Outputs/regions_<year>/<year>_p<NNNN>_col[LR].png    -- column crops
   Outputs/reads_gub/<year>/<year>_p<NNNN>_col[LR].txt  -- GUB reference (column body)
-  Technical/gub/sample_<year>_manifest.csv             -- race_e2e manifest
+  Technical/gub/sample_<year>_manifest.csv             -- crop manifest for your VLM driver
 """
 from __future__ import annotations
 import os

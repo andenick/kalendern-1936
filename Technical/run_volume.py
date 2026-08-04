@@ -7,10 +7,17 @@ Reads Technical/volumes.json and runs the right pipeline by `kind`:
       gub_extract (words) -> gub_quality (page classification) -> parse_taxkal (records)
       => Outputs/Data/kalendern_<year>_records.csv + _QA.json   [CPU only]
   kind == "image_scans"  (e.g. 1936 SSA photos):
-      the image OCR pipeline (s0 -> s2 -> dots.ocr [GPU, single-launch] ->
-      run_assemble_all -> kalendern_parse). The dots.ocr step needs the GPU and is
-      run via Technical/vlm/serve_model.ps1 + race_e2e; this orchestrator prints the
-      exact steps rather than seizing the GPU implicitly.
+      NOT AUTOMATED. This kind has no runner: ``--volume`` on an image_scans volume
+      prints the manual step list and exits. The GPU VLM read step in the middle of
+      that list is performed by a driver that is NOT part of this repository (see
+      run_image_scans() below), so the chain cannot be executed end-to-end from a
+      clone. Everything either side of it -- run_crop_all (s0+s2), run_tess_all,
+      run_assemble_all, kalendern_parse -- is shipped and runnable on its own once
+      per-engine reads exist on disk.
+
+  What runs end-to-end from a clean clone: ``--list`` (always), and ``--volume`` on
+  an ocr_pdf volume once you have supplied that volume's source PDF (see
+  data/MANIFEST.md).
 
   python run_volume.py --volume taxkal_1912
   python run_volume.py --list
@@ -46,16 +53,28 @@ def run_ocr_pdf(vol):
 
 
 def run_image_scans(vol):
+    """Print the manual step list for an image_scans volume. NOT a runner.
+
+    Step 2 (driving the served VLM over every column crop) is done by a batch
+    driver that does NOT ship with this repository; you must supply your own.
+    Because of that, this function deliberately executes nothing.
+    """
     year = vol["year"]
     print(f"[run_volume] {vol['volume_id']} ({year}) -- image_scans path")
-    print("  This path needs the GPU (dots.ocr) and runs serially single-launch.")
+    print("  NOT AUTOMATED: this path has no runner. The steps below are manual, and")
+    print("  step 2 needs a VLM batch driver that is not part of this repository.")
     print("  Steps (run from Technical/):")
-    print(f"   1. pipeline/run_crop_all.py            # s0+s2 over {vol.get('image_dir','Inputs/Images')}")
-    print( "   2. vlm/serve_model.ps1 -Model dots.ocr ; race_e2e over the column crops ; reap.ps1")
-    print( "   3. pipeline/run_tess_all.py            # corroborator (optional)")
-    print( "   4. pipeline/run_assemble_all.py        # readable + page_index + flagged")
-    print(f"   5. pipeline/kalendern_parse.py         # -> Outputs/Data/kalendern_{year}_records.csv")
-    print("  (1936 is already processed; see Outputs/Data/kalendern_records.csv.)")
+    print(f"   1. pipeline/run_crop_all.py            # s0+s2 over {vol.get('image_dir','Inputs/Images')}   [SHIPPED]")
+    print( "   2. vlm/serve_model.ps1 -Model dots.ocr # starts the server            [SHIPPED]")
+    print( "      then: your own batch driver, POSTing each column crop from step 1 to that")
+    print( "      server with vlm/column_prompt.txt, writing one .txt per crop into")
+    print( "      Outputs/reads/dots.ocr/<page>_<region>.txt                          [NOT SHIPPED]")
+    print( "      then: vlm/reap.ps1                                                  [SHIPPED]")
+    print( "   3. pipeline/run_tess_all.py            # corroborator (optional)      [SHIPPED]")
+    print( "   4. pipeline/run_assemble_all.py        # readable + page_index + flagged [SHIPPED]")
+    print(f"   5. pipeline/kalendern_parse.py         # -> Outputs/Data/kalendern_{year}_records.csv [SHIPPED]")
+    print("  Steps 3-5 run fine on their own once step 2 has produced per-engine reads.")
+    print("  No extracted records ship with this repository (see data/MANIFEST.md).")
 
 
 def main(argv) -> int:

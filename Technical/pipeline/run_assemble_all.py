@@ -3,10 +3,25 @@
 """run_assemble_all.py -- Stage 3+6 capstone over the full corpus (CPU-only).
 
 For every page, gather each engine's read of each region (header/colL/colR) from
-Outputs/reads/<engine>/<page>_<region>.txt, fuse the engines GOLD-FREE via
-s3_fuse.fuse_region (per-line Consensus-Entropy agreement = confidence), then
-assemble per-page JSON + the master readable markdown + the separate page index,
-plus a flagged-lines CSV (low cross-engine agreement = the gold-free review queue).
+Outputs/reads/<engine>/<page>_<region>.txt, combine them GOLD-FREE, then assemble
+per-page JSON + the master readable markdown + the separate page index, plus a
+flagged-lines CSV (low cross-engine agreement = the gold-free review queue).
+
+WHICH ALGORITHM THIS ACTUALLY RUNS
+----------------------------------
+This capstone does NOT use ``s3_fuse.fuse_region`` (the per-line Consensus-Entropy
+fusion described in the README) and does not import it. It runs its own
+``anchored_fuse()`` (below): one engine is the ANCHOR and supplies every emitted
+line, while the other engines act purely as CORROBORATORS contributing a per-line
+confidence -- they never contribute text. So the output text is the anchor's, and
+cross-engine agreement is used only as a quality score / review trigger.
+
+That is deliberate (see the ANCHOR comment below: it avoids degrading a strong
+anchor with weaker engines' noise), and it is also what makes this runner
+self-contained: ``s3_fuse`` needs an external ``consensus_entropy`` module that
+does not ship with this repository, whereas this file needs nothing external.
+If you want true per-line consensus fusion instead, call ``s3_fuse.fuse_region``
+directly after supplying that harness.
 
 No model, no GPU, no network. Idempotent (recomputes from reads each run).
 """

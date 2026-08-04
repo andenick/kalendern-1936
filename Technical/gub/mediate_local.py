@@ -5,8 +5,17 @@ into one best transcription, using a served local VLM that SEES the crop + the c
 reads. Comma/dash-preserving, no-paraphrase prompt. Writes a pseudo-engine the leaderboard
 scores like any other.
 
+EXTERNAL COMPONENTS (neither ships with this repository):
+  --mode vlm  needs an ``http_client`` module exposing
+              ``http_client(endpoint, image_path, prompt) -> (text, meta)`` that talks to
+              your served VLM.  --mode ce needs the external ``consensus_entropy`` module
+              (set CONSENSUS_HARNESS to the directory containing it).  Both modes fail
+              with an explicit message rather than degrading silently.
+
 Modes:
-  --mode vlm  : column-level VLM mediation (needs a served mediator on :8090). For each
+  --mode vlm  : column-level VLM mediation against a served mediator (endpoint from the
+                MEDIATOR_ENDPOINT env var; default http://127.0.0.1:8080, matching
+                serve_model.ps1's default port). For each
                 eval column, prompt = crop image + the candidate transcriptions; output =
                 the reconciled column. -> reads_eval/_vlm/<page_id>__mediate-<mediator>.txt
   --mode ce   : CPU consensus-entropy over the voters' columns (no GPU); picks the
@@ -30,7 +39,9 @@ import bakeoff  # clean(), ref_for, eval_ids  # noqa: E402
 PROJ = _HERE.parent.parent
 VLM_RAW = PROJ / "Outputs" / "reads_eval" / "_vlm"
 READS_EVAL = PROJ / "Outputs" / "reads_eval"
-ENDPOINT = "http://127.0.0.1:8090"
+# Served-VLM endpoint. Defaults to serve_model.ps1's default port (8080); override with
+# MEDIATOR_ENDPOINT (e.g. if you started the server with -Port 8090).
+ENDPOINT = os.environ.get("MEDIATOR_ENDPOINT", "http://127.0.0.1:8080")
 
 MEDIATE_PROMPT = """You are reconciling several machine OCR transcriptions of ONE column \
 from a 1910s Swedish printed tax directory (Antiqua type). Each entry is: \
@@ -64,7 +75,15 @@ def read_engine(eng: str, pid: str) -> str:
 
 
 def mode_vlm(mediator: str, voters: list[str]):
-    from http_client import http_client
+    try:
+        from http_client import http_client
+    except ImportError as e:
+        raise SystemExit(
+            "--mode vlm requires an 'http_client' module, which is NOT bundled with this "
+            "repository.\n  Fix: provide http_client.py on PYTHONPATH exposing "
+            "http_client(endpoint, image_path, prompt) -> (text, meta) for your served VLM, "
+            "or use --mode ce instead."
+        ) from e
     ids = bakeoff.eval_ids()
     n_ok = 0
     for year, pid in ids:
@@ -88,7 +107,14 @@ def mode_vlm(mediator: str, voters: list[str]):
 
 
 def mode_ce(voters: list[str]):
-    import consensus_entropy as ce
+    try:
+        import consensus_entropy as ce
+    except ImportError as e:
+        raise SystemExit(
+            "--mode ce requires the external 'consensus_entropy' module, which is NOT "
+            "bundled with this repository and is not on PyPI.\n  Fix: set CONSENSUS_HARNESS "
+            "to the directory containing consensus_entropy.py, or put it on PYTHONPATH."
+        ) from e
     ids = bakeoff.eval_ids()
     n = 0
     for year, pid in ids:

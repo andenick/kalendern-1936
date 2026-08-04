@@ -1,3 +1,12 @@
+"""viklofg_smoke.py -- ARCHIVED COMPARISON SMOKE. Not part of the pipeline.
+
+Loads viklofg/swedish-ocr-correction and runs a couple of lines through it, purely so
+the rejected alternative can be re-checked by hand. The production Stage-5 corrector is
+KBLab/swedish-ocr-correction (see Technical/pipeline/s5_correct.py), which the two model
+cards report as the better of the pair on their shared split (CER 1.57 vs 1.92,
+WER 6.23 vs 7.41). Nothing in the pipeline imports or runs this file; it is kept only as
+the record of that comparison. Needs transformers + torch and a first-use model download.
+"""
 import os
 os.environ["CUDA_VISIBLE_DEVICES"] = ""
 os.environ["PYTHONIOENCODING"] = "utf-8"

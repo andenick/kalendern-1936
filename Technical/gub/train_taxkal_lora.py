@@ -4,8 +4,10 @@
 (column-image -> text) pairs, eval CER on a held-out slice BEFORE vs AFTER. GO/NO-GO for
 domain fine-tuning toward the GUB-quality bar. bf16, no quant, single GPU, foreground.
 
-Reuses the load_lightonocr vision-weight remap + masked-label LoRA recipe from
-eval_harness/train_lora_minirun.py, but reads pairs from gold/sv_taxkal_*_manifest.csv.
+The load_lightonocr vision-weight remap + masked-label LoRA recipe is reproduced in
+full in this file (it originated in a separate training harness that is not part of
+this repository); pairs are read from <GOLD_DIR>/sv_taxkal_*_manifest.csv, which
+build_gub_dataset.py writes.
 
   .venv-native/Scripts/python train_taxkal_lora.py --train 60 --eval 12 --steps 150
 """
@@ -23,8 +25,7 @@ csv.field_size_limit(10 ** 8)
 
 def load_lightonocr(model_dir, dtype):
     """Remap vision_encoder.*/vision_projection.* -> vision_tower.*/multi_modal_projector.*
-    so LightOnOCR's REAL vision weights load (else 222 tensors are random-init). See
-    eval_harness/spike_lora_train.py."""
+    so LightOnOCR's REAL vision weights load (else 222 tensors are random-init)."""
     from safetensors.torch import load_file
     from transformers import AutoConfig, AutoModelForImageTextToText
     cfg = AutoConfig.from_pretrained(str(model_dir))

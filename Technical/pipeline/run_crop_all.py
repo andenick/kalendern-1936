@@ -12,8 +12,13 @@ Writes/updates a crop_failures.csv recording any page where:
   - the gutter split was low-confidence ("poor"), OR
   - no header band was detected.
 
+Input images: by default every common page-image extension is picked up
+(.jpg/.jpeg/.png/.tif/.tiff, any case), matching the ``SSA_0001.*`` layout
+documented in data/MANIFEST.md. Override with --ext.
+
 Usage:
   python run_crop_all.py --indir <imgdir> --outdir <regions>
+  python run_crop_all.py --indir <imgdir> --outdir <regions> --ext png
 """
 import os
 os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")
@@ -31,6 +36,8 @@ import s2_column_split as s2
 
 
 CORE_SUFFIXES = ["_gray.png", "_bin.png", "_colL.png", "_colR.png"]
+# Page-image extensions accepted by --indir (data/MANIFEST.md documents "SSA_0001.*").
+IMAGE_EXTS = ["jpg", "jpeg", "png", "tif", "tiff"]
 
 
 def page_done(outdir, page_id):
@@ -43,11 +50,24 @@ def main():
     ap.add_argument("--indir", required=True)
     ap.add_argument("--outdir", required=True)
     ap.add_argument("--bin", default="sauvola", choices=["sauvola", "otsu"])
+    ap.add_argument("--ext", default="",
+                    help="restrict to one extension (e.g. jpg, png); default = all "
+                         "common page-image extensions")
     args = ap.parse_args()
 
     os.makedirs(args.outdir, exist_ok=True)
-    images = sorted(glob.glob(os.path.join(args.indir, "*.jpg")))
-    print(f"[CROP] {len(images)} input pages; outdir={args.outdir}", flush=True)
+    exts = [args.ext.lstrip(".").lower()] if args.ext else IMAGE_EXTS
+    seen, images = set(), []
+    for f in sorted(glob.glob(os.path.join(args.indir, "*"))):
+        if os.path.splitext(f)[1].lstrip(".").lower() in exts and f not in seen:
+            seen.add(f)
+            images.append(f)
+    print(f"[CROP] {len(images)} input pages "
+          f"(extensions: {', '.join(exts)}); outdir={args.outdir}", flush=True)
+    if not images:
+        print(f"[CROP] WARNING: no images matched in {args.indir}. "
+              f"Expected page files such as SSA_0001.jpg (see data/MANIFEST.md).",
+              flush=True)
 
     fail_path = os.path.join(args.outdir, "crop_failures.csv")
     failures = []  # (page, stage, reason, detail)

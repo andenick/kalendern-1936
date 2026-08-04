@@ -3,13 +3,20 @@
 """
 Kalendern reading pipeline -- Stage 5: Swedish post-OCR LM correction.
 
-CPU-ONLY. No GPU, no network at run time (model is in the local HF cache).
+CPU-ONLY. No GPU. The corrector model is downloaded on FIRST use and then cached;
+after that the stage runs offline (set HF_HUB_OFFLINE=1 to enforce cache-only).
+
+STATUS: this stage is OPTIONAL and is not wired into any shipped runner -- neither
+run_volume.py nor run_assemble_all.py invokes it. Use it directly (see the __main__
+smoke at the bottom of this file) or call Corrector from your own code.
 
 Wraps **KBLab/swedish-ocr-correction** -- a byT5 (T5 arch, byte/character-level,
 ~0.3B) Swedish post-OCR corrector trained on Abbyy+Tesseract output over Swedish
 newspapers 1818-2018. It is the production Stage-5 corrector for Kalendern:
 strictly better than the viklofg sibling (CER 1.57 vs 1.92, WER 6.23 vs 7.41 on
-the shared split) and Apache-2.0. See ``experiments\\SWEDISH_OCR_SURVEY.md``.
+the shared split) and Apache-2.0. Both models are public on the Hugging Face Hub;
+those CER/WER figures are the model cards' own reported numbers on their shared
+evaluation split.
 
 Model facts (verified from the downloaded config):
   - architecture: ``T5ForConditionalGeneration``
@@ -60,7 +67,10 @@ os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")
 os.environ.setdefault("PYTHONIOENCODING", "utf-8")
 os.environ.setdefault("PYTHONUTF8", "1")
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
-os.environ.setdefault("HF_HUB_OFFLINE", "1")  # cache-only at run time
+# Downloading the model is ALLOWED by default so a first run works from a clean clone
+# (README: models are fetched by their libraries on first use). Set HF_HUB_OFFLINE=1
+# in your environment for cache-only runs -- this module never forces it on you.
+# os.environ.setdefault("HF_HUB_OFFLINE", "1")   # opt in via the environment instead
 
 import re
 from typing import List, Optional
