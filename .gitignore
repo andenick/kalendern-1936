@@ -89,7 +89,8 @@ build/
 credentials*
 secrets*
 
-# ---- Internal agent / process / planning docs ----
+# ---- Working notes, plans and status reports (not part of the release) ----
+# Generic globs on purpose: the release ships pipeline code, not process docs.
 .claude/
 CLAUDE.md
 .cursor/
@@ -97,21 +98,19 @@ AGENTS.md
 **/Handoffs/
 **/HANDOFF_*.md
 **/PROGRESS_LOG.md
-*_REBUILD_PLAN_*.md
 *_PLAN.md
 *_PLAN_*.md
-**/OVERNIGHT_AGREEMENT.md
-**/OVERNIGHT_PIPELINE_BUILD.md
-**/PIPELINE_STATUS_*.md
-**/CAMPAIGN_COMPLETION_REPORT.md
-**/old_instructions.md
-**/QWEN_VS_HDARP_COMPARISON.md
-**/ALL_PAGES_STATUS.csv
-**/STAGE02_SMOKE.md
-**/SURYA_SMOKE.md
-**/SWEDISH_OCR_SURVEY.md
-**/SWEDISH_OCR_ENGINES.md
-**/KALENDERN_*_READING_PLAN_*.md
+*_STATUS.md
+*_STATUS_*.md
+*_REPORT.md
+*_REPORT_*.md
+*_AGREEMENT.md
+*_BUILD.md
+*_SMOKE.md
+*_SURVEY.md
+*_ENGINES.md
+*_COMPARISON.md
+old_*.md
 
 # ---- nested third-party repos ----
 **/.git/
