@@ -10,7 +10,7 @@ two columns, and write the GUB column body (ad-filtered, reading-order-rebuilt) 
 Outputs:
   Technical/gub/dataset_<year>/<page_id>.png            -- column crop image
   Technical/gub/dataset_<year>/<page_id>.txt            -- silver reference text
-  Grace .../gold/sv_taxkal_<year>_manifest.csv          -- gold-registry manifest
+  <GOLD_DIR>/sv_taxkal_<year>_manifest.csv               -- gold-registry manifest
 
   python build_gub_dataset.py --volume taxkal_1912 --n 100
 """
@@ -27,7 +27,7 @@ import gub_columns as gc  # noqa: E402
 from PIL import Image     # noqa: E402
 
 PROJ = _HERE.parent.parent
-GRACE_GOLD = Path(os.environ.get("GOLD_DIR", "data/gold"))
+GOLD_DIR = Path(os.environ.get("GOLD_DIR", "data/gold"))
 NATIVE_PY = os.environ.get("NATIVE_PY", sys.executable)
 
 
@@ -92,8 +92,8 @@ def main(argv) -> int:
                 "content_bearing": "true"})
             n_pairs += 1
 
-    GRACE_GOLD.mkdir(parents=True, exist_ok=True)
-    man = GRACE_GOLD / f"sv_taxkal_{year}_manifest.csv"
+    GOLD_DIR.mkdir(parents=True, exist_ok=True)
+    man = GOLD_DIR / f"sv_taxkal_{year}_manifest.csv"
     cols = ["page_id", "image_path", "reference", "stratum", "metric", "gold_path",
             "status", "source", "license", "verified", "language", "region", "notes",
             "content_bearing"]

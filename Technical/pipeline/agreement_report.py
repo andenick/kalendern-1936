@@ -71,7 +71,7 @@ READS_DIR = OUTPUTS / "reads"                               # canonical layout
 REGIONS_DIR = OUTPUTS / "regions"                           # actual layout
 # Consensus-entropy harness (consensus_entropy.py). Set CONSENSUS_HARNESS to its
 # directory, or have it importable on PYTHONPATH.
-GRACE_CE = Path(os.environ.get("CONSENSUS_HARNESS", ""))
+CE_HARNESS_DIR = Path(os.environ.get("CONSENSUS_HARNESS", ""))
 
 REPORT_MD = OUTPUTS / "AGREEMENT_REPORT.md"
 SCORES_CSV = OUTPUTS / "agreement_scores.csv"
@@ -107,7 +107,7 @@ NON_ENGINE_TOKENS = {"surya_layout", "quality", "split"}
 
 
 # --------------------------------------------------------------------------- #
-# Consensus-Entropy import (reuse Grace) with embedded fallback.
+# Consensus-Entropy import (external harness) with embedded fallback.
 # --------------------------------------------------------------------------- #
 def _levenshtein(a: str, b: str) -> int:
     """Pure-Python Levenshtein edit distance (no external deps)."""
@@ -128,12 +128,12 @@ def _levenshtein(a: str, b: str) -> int:
     return prev[lb]
 
 
-def _try_import_grace_ce():
-    """Import Grace's consensus_entropy; if its ``editdistance`` dep is missing,
-    inject a shim so the module imports, then fall back to the embedded copy if
-    even that fails."""
-    if str(GRACE_CE) not in sys.path:
-        sys.path.insert(0, str(GRACE_CE))
+def _try_import_external_ce():
+    """Import the external ``consensus_entropy`` module; if its ``editdistance``
+    dep is missing, inject a shim so the module imports, then fall back to the
+    embedded copy if even that fails."""
+    if str(CE_HARNESS_DIR) not in sys.path:
+        sys.path.insert(0, str(CE_HARNESS_DIR))
     try:
         import editdistance  # noqa: F401
     except Exception:
@@ -149,7 +149,7 @@ def _try_import_grace_ce():
         return None
 
 
-_CE = _try_import_grace_ce()
+_CE = _try_import_external_ce()
 
 
 # Embedded fallback (numpy-free) mirroring consensus_entropy.py semantics. -----
@@ -221,7 +221,7 @@ def _consensus_entropy_fallback(cands: Sequence[str], eps: float = 1e-9) -> CE:
 
 
 def consensus_entropy(cands: Sequence[str]) -> CE:
-    """Unified CE entrypoint: Grace module if available, else embedded fallback.
+    """Unified CE entrypoint: external module if available, else embedded fallback.
 
     Returns an object exposing .delta, .mean_similarity, .n, .sim_matrix, .weights.
     """
@@ -648,7 +648,7 @@ def write_report_md(results: List[RegionResult],
     total_lines = sum(r.n_lines for r in multi)
     total_high = sum(r.n_high_lines for r in multi)
     total_low = sum(r.n_low_lines for r in multi)
-    used_grace = _CE is not None
+    used_external_ce = _CE is not None
 
     lines: List[str] = []
     A = lines.append
@@ -659,7 +659,7 @@ def write_report_md(results: List[RegionResult],
       "diverge, the page/column/line is flagged for review, post-correction, or "
       "future gold annotation.")
     A("")
-    A(f"- CE engine: **{'Grace race_harness consensus_entropy.py' if used_grace else 'embedded fallback (numpy-free)'}**")
+    A(f"- CE engine: **{'external consensus_entropy.py harness' if used_external_ce else 'embedded fallback (numpy-free)'}**")
     A(f"- Regions analysed (>=2 engines): **{n_regions}**")
     A(f"- Total engine reads on disk: **{n_pairs_total}**")
     A(f"- Mean cross-engine region similarity (1 - mean NED): **{mean_region_sim:.3f}**")
@@ -823,7 +823,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"[agreement] mean cross-engine region similarity: {mean_sim:.4f}")
         print(f"[agreement] engines seen: {', '.join(engines)}")
         print(f"[agreement] CE source: "
-              f"{'Grace consensus_entropy.py' if _CE is not None else 'embedded fallback'}")
+              f"{'external consensus_entropy.py' if _CE is not None else 'embedded fallback'}")
         print(f"[agreement] wrote: {REPORT_MD}")
         print(f"[agreement] wrote: {SCORES_CSV}")
         print(f"[agreement] wrote: {LINES_CSV}")

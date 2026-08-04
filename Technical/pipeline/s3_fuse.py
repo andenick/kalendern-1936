@@ -12,7 +12,7 @@ agreement as the quality signal. There is no ground truth; agreement IS the
 signal (the Consensus-Entropy thesis, arXiv 2504.11101): a line where the
 engines converge is trustworthy; a line where they scatter is suspect.
 
-REUSES the Grace consensus machinery:
+REUSES the shared consensus machinery:
   - ``consensus_entropy.ce_consensus_cluster(cands, sim_thresh)`` -> per-line
     inverse-entropy-weighted consensus pick + agreement fraction + CEResult
     (carrying delta, the low-consensus escalation signal).
