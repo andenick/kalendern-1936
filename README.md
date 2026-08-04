@@ -114,4 +114,15 @@ The source images (Stockholm Stadsarkiv photographs) and GUB digitisations are d
 
 ## License
 
-No license is granted (all rights reserved) unless one is added later.
+Dual-licensed:
+
+- **Code** (everything under `Technical/`, plus scripts and tooling) — **MIT**.
+- **Data & documentation** produced by this project — **CC BY 4.0**.
+
+Full text in [`LICENSE`](LICENSE); the split is summarised in [`LICENSES.md`](LICENSES.md).
+Source page scans, GUB digitisations and OCR/VLM model weights keep their own terms — none
+of them are redistributed here.
+
+## Citation
+
+See [`CITATION.cff`](CITATION.cff).

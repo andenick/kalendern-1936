@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+title: "Kalendern 1936: Stockholm Tax Directory Extraction"
+message: "If you use this software, please cite it using the metadata from this file."
+type: software
+authors:
+  - family-names: Anderson
+    given-names: Nicholas
+    email: nickawebbox@gmail.com
+repository-code: "https://github.com/andenick/kalendern-1936"
+abstract: >-
+  Pipeline code to structure-extract Swedish Taxeringskalender (tax directories)
+  into per-person tax records. The flagship target is the 1936 Bonnier
+  Taxeringskalender for Greater Stockholm; a year-agnostic runner also handles
+  earlier GUB-digitised volumes (1912, 1914). Implements an image-OCR pipeline
+  (gutter/column split, multi-engine OCR with an optional GGUF VLM, consensus
+  fusion, semantic parsing, and A-O/income QA) alongside an embedded-OCR-text
+  path. Code-only release: no page scans, no model weights and no extracted records
+  are included, and the image path's VLM read step requires an external driver that is
+  not part of this repository (see the README).
+keywords:
+  - ocr
+  - historical-data
+  - digital-humanities
+  - sweden
+  - document-extraction
+license: MIT
