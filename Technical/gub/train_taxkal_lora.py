@@ -15,8 +15,12 @@ from __future__ import annotations
 import argparse, csv, os, random, sys, traceback
 from pathlib import Path
 
+PROJ = Path(__file__).resolve().parent.parent.parent
+
 MODEL = Path(os.environ.get("MODEL_DIR", "models/LightOnOCR-2-1B"))
-GOLD = Path(os.environ.get("GOLD_DIR", "data/gold"))
+# GOLD_DIR is anchored on PROJ, not the working directory, so this script reads the
+# manifests where build_gub_dataset.py writes them however it is invoked.
+GOLD = Path(os.environ["GOLD_DIR"]) if os.environ.get("GOLD_DIR") else PROJ / "data" / "gold"
 MANIFESTS = [GOLD / "sv_taxkal_1912_manifest.csv", GOLD / "sv_taxkal_1914_manifest.csv"]
 INSTR = "Transcribe this column of the Swedish tax directory, one entry per line."
 MAX_SIDE = 1600   # cap the tall column crop's long side to bound vision tokens

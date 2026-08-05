@@ -52,7 +52,8 @@ is treated as read-only and the checkout is never written into, so pointing `OUT
 at a scratch disk relocates the entire working set. Source material is expected at
 `<DATA_ROOT>/Inputs/...` (e.g. `Inputs/GUB0128142.pdf`, `Inputs/Images/`), matching the
 `source_pdf` / `image_dir` entries in `Technical/volumes.json`. The one root that is not
-derived from these two is `GOLD_DIR` (see below).
+derived from these two is `GOLD_DIR`, which is a root of its own but is still anchored on
+the repository — it defaults to `<repo>/data/gold`, not to the working directory.
 
 | Variable | Purpose | Default |
 |---|---|---|
@@ -64,7 +65,7 @@ derived from these two is `GOLD_DIR` (see below).
 | `MODELS_DIR` | dir holding the GGUF OCR/VLM model files | `models` |
 | `SERVE_CONFIG` | path to the VLM serve config used by `Technical/vlm/serve_model.ps1` (copy `Technical/vlm/serve_config.json.example`) | `Technical/vlm/serve_config.json` |
 | `GPU_GUARD_PATTERN` | regex; if any `python.exe` command line matches, `serve_model.ps1` aborts instead of contending for the GPU | unset → no guard |
-| `GOLD_DIR` | human-verified gold pages (training/eval); a root of its own, resolved relative to the working directory when unset | `data/gold` |
+| `GOLD_DIR` | human-verified gold pages (training/eval); a root of its own, written by `gub/build_gub_dataset.py` and read back by `gub/train_taxkal_lora.py` | `<repo>/data/gold` |
 | `MODEL_DIR` | base model for LoRA fine-tuning | `models/LightOnOCR-2-1B` |
 | `EVAL_HARNESS` | dir containing eval `scorers` (optional) | unset |
 | `TESSERACT_EXE` | Tesseract binary | the standard Windows install path if present, else `tesseract` on `PATH` |

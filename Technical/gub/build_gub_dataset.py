@@ -31,11 +31,16 @@ PROJ = _HERE.parent.parent
 #   DATA_ROOT   -- read-only source tree, i.e. <DATA_ROOT>/Inputs/...
 #   OUTPUT_ROOT -- tree everything is read from and written to, including the words
 #                  JSON, the rendered page images and the dataset_<year> pairs.
+#   GOLD_DIR    -- human-verified gold pages; a root of its own, and where this script
+#                  writes the gold-registry manifest.
 # PROJ is used only to locate tracked repository files (the volume registry).
 DATA_ROOT = Path(os.environ["DATA_ROOT"]) if os.environ.get("DATA_ROOT") else PROJ
 OUTPUT_ROOT = Path(os.environ["OUTPUT_ROOT"]) if os.environ.get("OUTPUT_ROOT") else PROJ / "Outputs"
 
-GOLD_DIR = Path(os.environ.get("GOLD_DIR", "data/gold"))
+# Anchored on PROJ, not the working directory, so the manifest lands in the same place
+# whichever directory the script is invoked from (train_taxkal_lora.py resolves it the
+# same way, and must agree with this one).
+GOLD_DIR = Path(os.environ["GOLD_DIR"]) if os.environ.get("GOLD_DIR") else PROJ / "data" / "gold"
 NATIVE_PY = os.environ.get("NATIVE_PY", sys.executable)
 
 
