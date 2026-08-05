@@ -6,6 +6,7 @@ authors:
   - family-names: Anderson
     given-names: Nicholas
     email: nickawebbox@gmail.com
+    website: "https://www.nickanderson.us/"
 repository-code: "https://github.com/andenick/kalendern-1936"
 abstract: >-
   Pipeline code to structure-extract Swedish Taxeringskalender (tax directories)
