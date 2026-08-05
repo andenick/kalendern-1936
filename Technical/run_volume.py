@@ -5,7 +5,8 @@
 Reads Technical/volumes.json and runs the right pipeline by `kind`:
   kind == "ocr_pdf"      (GUB digitisations: 1912, 1914, future):
       gub_extract (words) -> gub_quality (page classification) -> parse_taxkal (records)
-      => Outputs/Data/kalendern_<year>_records.csv + _QA.json   [CPU only]
+      => <OUTPUT_ROOT>/Data/kalendern_<year>_records.csv
+         <OUTPUT_ROOT>/Data/kalendern_<year>_QA.json            [CPU only]
   kind == "image_scans"  (e.g. 1936 SSA photos):
       NOT AUTOMATED. This kind has no runner: ``--volume`` on an image_scans volume
       prints the manual step list and exits. The GPU VLM read step in the middle of
@@ -32,9 +33,16 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PROJ = HERE.parent
 REG = HERE / "volumes.json"
+# Documented roots (README "Environment variables"), resolved exactly as the stage
+# modules resolve them, so the manual step list can print real, runnable paths.
+DATA_ROOT = Path(os.environ["DATA_ROOT"]) if os.environ.get("DATA_ROOT") else PROJ
+OUTPUT_ROOT = (Path(os.environ["OUTPUT_ROOT"]) if os.environ.get("OUTPUT_ROOT")
+               else PROJ / "Outputs")
 # Python interpreter used for the CPU OCR steps. Defaults to the current
 # interpreter; override with NATIVE_PY to point at a dedicated (e.g. GPU) venv.
 NATIVE_PY = os.environ.get("NATIVE_PY", sys.executable)
+# quoted form for the copy-pasteable command lines printed by run_image_scans()
+PY = f'"{NATIVE_PY}"'
 GUB = HERE / "gub"
 
 
@@ -49,7 +57,8 @@ def run_ocr_pdf(vol):
     run([NATIVE_PY, str(GUB / "gub_extract.py"), "--volume", vid, "--no-images"])
     run([NATIVE_PY, str(GUB / "gub_quality.py"), "--volume", vid])
     run([NATIVE_PY, str(GUB / "parse_taxkal.py"), "--volume", vid])
-    print(f"[run_volume] done -> Outputs/Data/kalendern_{vol['year']}_records.csv")
+    csvp = OUTPUT_ROOT / "Data" / f"kalendern_{vol['year']}_records.csv"
+    print(f"[run_volume] done -> {csvp}")
 
 
 def run_image_scans(vol):
@@ -60,19 +69,34 @@ def run_image_scans(vol):
     Because of that, this function deliberately executes nothing.
     """
     year = vol["year"]
-    print(f"[run_volume] {vol['volume_id']} ({year}) -- image_scans path")
+    vid = vol["volume_id"]
+    imgdir = DATA_ROOT / vol.get("image_dir", "Inputs/Images")
+    regions = OUTPUT_ROOT / "regions"
+    reads = OUTPUT_ROOT / "reads" / "dots.ocr"
+    records = OUTPUT_ROOT / "Data" / f"kalendern_{year}_records.csv"
+    print(f"[run_volume] {vid} ({year}) -- image_scans path")
     print("  NOT AUTOMATED: this path has no runner. The steps below are manual, and")
     print("  step 2 needs a VLM batch driver that is not part of this repository.")
-    print("  Steps (run from Technical/):")
-    print(f"   1. pipeline/run_crop_all.py            # s0+s2 over {vol.get('image_dir','Inputs/Images')}   [SHIPPED]")
-    print( "   2. vlm/serve_model.ps1 -Model dots.ocr # starts the server            [SHIPPED]")
-    print( "      then: your own batch driver, POSTing each column crop from step 1 to that")
-    print( "      server with vlm/column_prompt.txt, writing one .txt per crop into")
-    print( "      Outputs/reads/dots.ocr/<page>_<region>.txt                          [NOT SHIPPED]")
+    print("  Commands are copy-pasteable as printed; run them from Technical/.")
+    print("  Paths come from DATA_ROOT / OUTPUT_ROOT (README \"Environment variables\").")
+    print( "   1. s0 preprocess + s2 gutter/column split                            [SHIPPED]")
+    print(f'      {PY} pipeline/run_crop_all.py --indir "{imgdir}" --outdir "{regions}"')
+    print( "      (--indir/--outdir are REQUIRED; --outdir must be the regions dir the")
+    print( "       later stages read, i.e. <OUTPUT_ROOT>/regions. Add --ext png to")
+    print( "       restrict to one page-image extension.)")
+    print( "   2. serve the VLM, then drive it over every crop from step 1")
+    print( "      vlm/serve_model.ps1 -Model dots.ocr                                [SHIPPED]")
+    print( "      then: your own batch driver, POSTing each column crop from step 1  [NOT SHIPPED]")
+    print( "      to that server with vlm/column_prompt.txt, writing one .txt per")
+    print( "      crop named <page>_<region>.txt into:")
+    print(f"        {reads}")
     print( "      then: vlm/reap.ps1                                                  [SHIPPED]")
-    print( "   3. pipeline/run_tess_all.py            # corroborator (optional)      [SHIPPED]")
-    print( "   4. pipeline/run_assemble_all.py        # readable + page_index + flagged [SHIPPED]")
-    print(f"   5. pipeline/kalendern_parse.py         # -> Outputs/Data/kalendern_{year}_records.csv [SHIPPED]")
+    print( "   3. corroborating Tesseract read (optional; no arguments)              [SHIPPED]")
+    print(f"      {PY} pipeline/run_tess_all.py")
+    print( "   4. readable + page_index + flagged-lines (no arguments)               [SHIPPED]")
+    print(f"      {PY} pipeline/run_assemble_all.py")
+    print(f"   5. records -> {records}     [SHIPPED]")
+    print(f"      {PY} pipeline/kalendern_parse.py --volume {vid}")
     print("  Steps 3-5 run fine on their own once step 2 has produced per-engine reads.")
     print("  No extracted records ship with this repository (see data/MANIFEST.md).")
 

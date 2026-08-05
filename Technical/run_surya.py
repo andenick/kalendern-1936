@@ -45,9 +45,19 @@ from surya.recognition import RecognitionPredictor
 from surya.detection import DetectionPredictor
 from surya.settings import settings
 
-import os
-IN_DIR = os.path.join(os.environ.get("DATA_ROOT", "data"), "Inputs", "Images")
-OUT_DIR = os.path.join(os.environ.get("OUTPUT_ROOT", "outputs"), "regions")
+from pathlib import Path
+
+PROJ = Path(__file__).resolve().parent.parent
+# Documented roots (README "Environment variables"), resolved the same way as every
+# other module in this repository -- anchored on the repository, never on the current
+# working directory, so the script behaves identically wherever it is invoked from.
+#   DATA_ROOT   -- read-only source tree, i.e. <DATA_ROOT>/Inputs/...
+#   OUTPUT_ROOT -- tree everything is written under
+DATA_ROOT = Path(os.environ["DATA_ROOT"]) if os.environ.get("DATA_ROOT") else PROJ
+OUTPUT_ROOT = (Path(os.environ["OUTPUT_ROOT"]) if os.environ.get("OUTPUT_ROOT")
+               else PROJ / "Outputs")
+IN_DIR = str(DATA_ROOT / "Inputs" / "Images")
+OUT_DIR = str(OUTPUT_ROOT / "regions")
 PAGES = ["SSA_0001", "SSA_0052", "SSA_0103", "SSA_0208", "SSA_0311"]
 
 
@@ -73,6 +83,7 @@ def assign_line_to_region(line_bbox, regions):
 
 
 def main():
+    os.makedirs(OUT_DIR, exist_ok=True)
     print("torch", torch.__version__, "| cuda", torch.cuda.is_available(),
           "|", torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU",
           "| device", settings.TORCH_DEVICE_MODEL, flush=True)

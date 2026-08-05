@@ -7,10 +7,10 @@ Selection: body pages with high gutter confidence, high entry ratio, low ad rate
 gub_quality_<year>_pages.csv). For each, render the page image, coordinate-split, crop the
 two columns, and write the GUB column body (ad-filtered, reading-order-rebuilt) as the label.
 
-Outputs:
-  Technical/gub/dataset_<year>/<page_id>.png            -- column crop image
-  Technical/gub/dataset_<year>/<page_id>.txt            -- silver reference text
-  <GOLD_DIR>/sv_taxkal_<year>_manifest.csv               -- gold-registry manifest
+Outputs (the training pairs go under OUTPUT_ROOT, never into the checkout):
+  <OUTPUT_ROOT>/Technical/gub/dataset_<year>/<page_id>.png  -- column crop image
+  <OUTPUT_ROOT>/Technical/gub/dataset_<year>/<page_id>.txt  -- silver reference text
+  <GOLD_DIR>/sv_taxkal_<year>_manifest.csv                  -- gold-registry manifest
 
   python build_gub_dataset.py --volume taxkal_1912 --n 100
 """
@@ -27,10 +27,11 @@ import gub_columns as gc  # noqa: E402
 from PIL import Image     # noqa: E402
 
 PROJ = _HERE.parent.parent
-# Documented roots (README "Environment variables"). Defaults reproduce the historical
-# in-repo layout exactly, so behaviour is unchanged when neither variable is set.
-#   DATA_ROOT   -- tree holding the source material, i.e. <DATA_ROOT>/Inputs/...
-#   OUTPUT_ROOT -- tree everything is written under
+# Documented roots (README "Environment variables"):
+#   DATA_ROOT   -- read-only source tree, i.e. <DATA_ROOT>/Inputs/...
+#   OUTPUT_ROOT -- tree everything is read from and written to, including the words
+#                  JSON, the rendered page images and the dataset_<year> pairs.
+# PROJ is used only to locate tracked repository files (the volume registry).
 DATA_ROOT = Path(os.environ["DATA_ROOT"]) if os.environ.get("DATA_ROOT") else PROJ
 OUTPUT_ROOT = Path(os.environ["OUTPUT_ROOT"]) if os.environ.get("OUTPUT_ROOT") else PROJ / "Outputs"
 
@@ -70,9 +71,10 @@ def main(argv) -> int:
     subprocess.run([NATIVE_PY, str(_HERE / "gub_extract.py"), "--volume", args.volume,
                     "--pages", ",".join(str(p) for p in pages)], check=True)
 
-    dsdir = _HERE / f"dataset_{year}"; dsdir.mkdir(parents=True, exist_ok=True)
-    imgdir = DATA_ROOT / f"Inputs/Images_{year}"
-    wdir = PROJ / f"Technical/gub/words_{year}"
+    dsdir = OUTPUT_ROOT / "Technical" / "gub" / f"dataset_{year}"
+    dsdir.mkdir(parents=True, exist_ok=True)
+    imgdir = OUTPUT_ROOT / f"Images_{year}"
+    wdir = OUTPUT_ROOT / "Technical" / "gub" / f"words_{year}"
     rows = []
     n_pairs = 0
     for p in pages:

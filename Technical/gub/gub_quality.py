@@ -23,10 +23,11 @@ sys.path.insert(0, str(_HERE))
 import gub_columns as gc  # noqa: E402
 
 PROJ = _HERE.parent.parent
-# Documented roots (README "Environment variables"). Defaults reproduce the historical
-# in-repo layout exactly, so behaviour is unchanged when neither variable is set.
-#   DATA_ROOT   -- tree holding the source material, i.e. <DATA_ROOT>/Inputs/...
-#   OUTPUT_ROOT -- tree everything is written under
+# Documented roots (README "Environment variables"):
+#   DATA_ROOT   -- read-only source tree, i.e. <DATA_ROOT>/Inputs/...
+#   OUTPUT_ROOT -- tree everything is read from and written to, including the
+#                  intermediate words JSON produced by gub_extract.
+# PROJ is used only to locate tracked repository files (the volume registry).
 DATA_ROOT = Path(os.environ["DATA_ROOT"]) if os.environ.get("DATA_ROOT") else PROJ
 OUTPUT_ROOT = Path(os.environ["OUTPUT_ROOT"]) if os.environ.get("OUTPUT_ROOT") else PROJ / "Outputs"
 
@@ -69,7 +70,7 @@ def main(argv) -> int:
     reg = json.loads((PROJ / "Technical/volumes.json").read_text(encoding="utf-8"))
     vol = next(v for v in reg["volumes"] if v["volume_id"] == args.volume)
     year = vol["year"]
-    wdir = PROJ / f"Technical/gub/words_{year}"
+    wdir = OUTPUT_ROOT / "Technical" / "gub" / f"words_{year}"
     files = sorted(glob.glob(str(wdir / "p*.json")))
 
     rows = []

@@ -49,7 +49,8 @@ def main(argv) -> int:
     ap.add_argument("--engines", nargs="+", default=["tesseract"])
     args = ap.parse_args(argv)
     year = args.volume.split("_")[-1]
-    man = _HERE / f"sample_{year}_manifest.csv"
+    # written by gub_quality_sample.py, under OUTPUT_ROOT (not the checkout)
+    man = OUTPUT_ROOT / "Technical" / "gub" / f"sample_{year}_manifest.csv"
     rows = list(csv.DictReader(man.open(encoding="utf-8")))
     for eng in args.engines:
         fn = ENGINES.get(eng)

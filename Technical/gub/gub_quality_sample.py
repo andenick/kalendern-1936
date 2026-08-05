@@ -9,10 +9,13 @@ crop into Outputs/reads_eval/. The GUB reference text written here is what you t
 score those reads against; bakeoff.py does that scoring and emits the leaderboard.
 
   python gub_quality_sample.py --volume taxkal_1912 --n 10
-Outputs:
-  Outputs/regions_<year>/<year>_p<NNNN>_col[LR].png    -- column crops
-  Outputs/reads_gub/<year>/<year>_p<NNNN>_col[LR].txt  -- GUB reference (column body)
-  Technical/gub/sample_<year>_manifest.csv             -- crop manifest for your VLM driver
+Outputs (all under OUTPUT_ROOT; nothing is written into the checkout):
+  <OUTPUT_ROOT>/regions_<year>/<year>_p<NNNN>_col[LR].png   -- column crops
+  <OUTPUT_ROOT>/reads_gub/<year>/<year>_p<NNNN>_col[LR].txt -- GUB reference (column body)
+  <OUTPUT_ROOT>/Technical/gub/sample_<year>_manifest.csv    -- crop manifest for your
+                                                               VLM driver; bakeoff.py and
+                                                               run_classical.py read it
+                                                               back from the same place
 """
 from __future__ import annotations
 import os
@@ -27,10 +30,11 @@ import gub_columns as gc  # noqa: E402
 from PIL import Image     # noqa: E402
 
 PROJ = _HERE.parent.parent
-# Documented roots (README "Environment variables"). Defaults reproduce the historical
-# in-repo layout exactly, so behaviour is unchanged when neither variable is set.
-#   DATA_ROOT   -- tree holding the source material, i.e. <DATA_ROOT>/Inputs/...
-#   OUTPUT_ROOT -- tree everything is written under
+# Documented roots (README "Environment variables"):
+#   DATA_ROOT   -- read-only source tree, i.e. <DATA_ROOT>/Inputs/...
+#   OUTPUT_ROOT -- tree everything is read from and written to, including the words
+#                  JSON, the rendered page images and the crop manifest.
+# PROJ is used only to locate tracked repository files (the volume registry).
 DATA_ROOT = Path(os.environ["DATA_ROOT"]) if os.environ.get("DATA_ROOT") else PROJ
 OUTPUT_ROOT = Path(os.environ["OUTPUT_ROOT"]) if os.environ.get("OUTPUT_ROOT") else PROJ / "Outputs"
 
@@ -64,8 +68,8 @@ def main(argv) -> int:
 
     regdir = OUTPUT_ROOT / f"regions_{year}"; regdir.mkdir(parents=True, exist_ok=True)
     refdir = OUTPUT_ROOT / f"reads_gub/{year}"; refdir.mkdir(parents=True, exist_ok=True)
-    imgdir = DATA_ROOT / f"Inputs/Images_{year}"
-    wdir = PROJ / f"Technical/gub/words_{year}"
+    imgdir = OUTPUT_ROOT / f"Images_{year}"
+    wdir = OUTPUT_ROOT / "Technical" / "gub" / f"words_{year}"
 
     rows = []
     for p in pages:
@@ -83,7 +87,8 @@ def main(argv) -> int:
             (refdir / f"{pid}.txt").write_text(res["columns"][col]["body"], encoding="utf-8")
             rows.append({"page_id": pid, "image_path": str(cpath),
                          "reference": "", "stratum": f"gub_{year}", "metric": "cer"})
-    man = _HERE / f"sample_{year}_manifest.csv"
+    man = OUTPUT_ROOT / "Technical" / "gub" / f"sample_{year}_manifest.csv"
+    man.parent.mkdir(parents=True, exist_ok=True)
     with man.open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=["page_id", "image_path", "reference", "stratum", "metric"])
         w.writeheader(); w.writerows(rows)

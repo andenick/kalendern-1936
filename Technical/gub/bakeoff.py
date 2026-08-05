@@ -70,7 +70,8 @@ def discover():
 def eval_ids() -> list[tuple[str, str]]:
     ids = []
     for y in YEARS:
-        man = _HERE / f"sample_{y}_manifest.csv"
+        # written by gub_quality_sample.py, under OUTPUT_ROOT (not the checkout)
+        man = OUTPUT_ROOT / "Technical" / "gub" / f"sample_{y}_manifest.csv"
         if man.exists():
             for r in csv.DictReader(man.open(encoding="utf-8")):
                 ids.append((y, r["page_id"]))

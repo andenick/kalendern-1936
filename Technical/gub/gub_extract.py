@@ -7,9 +7,10 @@ For an `ocr_pdf` volume in volumes.json, extracts per page:
   - span geometry (font size proxy via height) for ad/banner detection downstream
   - a rendered page image (the scanned page) at a target DPI for re-OCR / training
 
-Outputs (idempotent):
-  Inputs/Images_<year>/p<NNNN>.png                 -- rendered page image
-  Technical/gub/words_<year>/p<NNNN>.json          -- {page, rect, words:[...], spans:[...]}
+Outputs (idempotent, both under OUTPUT_ROOT -- nothing is written into the checkout
+or into the read-only DATA_ROOT source tree):
+  <OUTPUT_ROOT>/Images_<year>/p<NNNN>.png                -- rendered page image
+  <OUTPUT_ROOT>/Technical/gub/words_<year>/p<NNNN>.json  -- {page, rect, words, spans}
 
 CPU-only, read-only on the PDF. Uses PyMuPDF (installed in .venv-native).
 
@@ -27,10 +28,11 @@ import fitz  # PyMuPDF
 
 PROJ = Path(__file__).resolve().parent.parent.parent
 REG = PROJ / "Technical" / "volumes.json"
-# Documented roots (README "Environment variables"). Defaults reproduce the historical
-# in-repo layout exactly, so behaviour is unchanged when neither variable is set.
-#   DATA_ROOT   -- tree holding the source material, i.e. <DATA_ROOT>/Inputs/...
-#   OUTPUT_ROOT -- tree everything is written under
+# Documented roots (README "Environment variables"):
+#   DATA_ROOT   -- read-only source tree, i.e. <DATA_ROOT>/Inputs/...
+#   OUTPUT_ROOT -- tree EVERYTHING this module writes goes under, including the
+#                  intermediate words JSON and the rendered page images.
+# PROJ is used only to locate tracked repository files (the volume registry).
 DATA_ROOT = Path(os.environ["DATA_ROOT"]) if os.environ.get("DATA_ROOT") else PROJ
 OUTPUT_ROOT = Path(os.environ["OUTPUT_ROOT"]) if os.environ.get("OUTPUT_ROOT") else PROJ / "Outputs"
 
@@ -94,8 +96,11 @@ def main(argv) -> int:
         raise SystemExit(f"{args.volume} is kind={vol['kind']}, not ocr_pdf")
     year = vol["year"]
     pdf = DATA_ROOT / vol["source_pdf"]
-    imgdir = DATA_ROOT / f"Inputs/Images_{year}"
-    worddir = PROJ / f"Technical/gub/words_{year}"
+    # Both are DERIVED artifacts, so both live under OUTPUT_ROOT: the rendered
+    # images are not source material (DATA_ROOT stays read-only) and the words
+    # JSON is not repository content (the checkout stays clean).
+    imgdir = OUTPUT_ROOT / f"Images_{year}"
+    worddir = OUTPUT_ROOT / "Technical" / "gub" / f"words_{year}"
     imgdir.mkdir(parents=True, exist_ok=True)
     worddir.mkdir(parents=True, exist_ok=True)
 

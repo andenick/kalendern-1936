@@ -15,15 +15,23 @@ sibling 1912/1914 grammar is documented in Technical/gub/SCHEMA_1912_1914.md):
   - "hustru"     : wife; location = husband's (the entry above)
   - "A.-B."      : company -> flag
 
-Input : Outputs/reads/dots.ocr/<page>_colL.txt , _colR.txt  (reading order: L then R)
-Output: Outputs/Data/kalendern_records.csv  + a QA summary printed + QA json.
+Input : <OUTPUT_ROOT>/reads/dots.ocr/<page>_colL.txt , _colR.txt  (reading order: L then R)
+Output: <OUTPUT_ROOT>/Data/kalendern_<year>_records.csv
+        <OUTPUT_ROOT>/Data/kalendern_<year>_QA.json  (+ the QA summary printed)
+
+The year comes from the volume registry, so both volume kinds deliver the same pair of
+file names -- the ones run_volume.py advertises, and the ones gub/parse_taxkal.py already
+writes for the 1912/1914 path:
+
+  python kalendern_parse.py                          # defaults to stockholm_1936
+  python kalendern_parse.py --volume stockholm_1936
 """
 from __future__ import annotations
 import os
 os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")
 os.environ.setdefault("PYTHONIOENCODING", "utf-8")
 os.environ.setdefault("PYTHONUTF8", "1")
-import csv, json, re, unicodedata
+import argparse, csv, json, re, sys, unicodedata
 from pathlib import Path
 
 PROJ = Path(__file__).resolve().parent.parent.parent
@@ -186,7 +194,25 @@ def parse_column(text: str, page: str, region: str, state: dict, rows: list):
         })
 
 
-def main() -> int:
+DEFAULT_VOLUME = "stockholm_1936"
+
+
+def volume_year(volume_id: str) -> int:
+    """Year for `volume_id` from Technical/volumes.json (the tracked registry)."""
+    reg = json.loads((PROJ / "Technical" / "volumes.json").read_text(encoding="utf-8"))
+    vol = next((v for v in reg["volumes"] if v["volume_id"] == volume_id), None)
+    if vol is None:
+        raise SystemExit(f"unknown volume {volume_id}; known: "
+                         + ", ".join(v["volume_id"] for v in reg["volumes"]))
+    return int(vol["year"])
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__ and __doc__.splitlines()[0])
+    ap.add_argument("--volume", default=DEFAULT_VOLUME,
+                    help=f"volume_id in Technical/volumes.json (default: {DEFAULT_VOLUME})")
+    args = ap.parse_args(argv)
+    year = volume_year(args.volume)
     pages = sorted({p.stem.rsplit("_", 1)[0] for p in READS.glob("SSA_*_col*.txt")})
     rows: list = []
     state: dict = {}
@@ -196,8 +222,8 @@ def main() -> int:
             if f.exists():
                 parse_column(f.read_text(encoding="utf-8", errors="replace"),
                              page, region, state, rows)
-    # write CSV
-    out = OUTD / "kalendern_records.csv"
+    # write CSV -- year-stamped, matching what run_volume.py advertises
+    out = OUTD / f"kalendern_{year}_records.csv"
     cols = ["record_id", "page", "region", "surname", "given_names", "title",
             "location", "municipal_income", "state_income",
             "is_continuation_surname", "is_same_person_2nd_loc", "is_wife",
@@ -206,7 +232,7 @@ def main() -> int:
         w = csv.DictWriter(fh, fieldnames=cols)
         w.writeheader()
         for i, r in enumerate(rows):
-            r["record_id"] = f"K1936_{i+1:06d}"
+            r["record_id"] = f"K{year}_{i+1:06d}"
             w.writerow(r)
 
     # QA
@@ -223,13 +249,14 @@ def main() -> int:
     asc = sum(1 for a, b in zip(new_surn, new_surn[1:])
               if a.casefold() <= b.casefold())
     mono = round(asc / max(1, len(new_surn) - 1), 4)
-    qa = {"records": n, "pct_with_income": round(have_income / max(1, n), 4),
+    qa = {"volume": args.volume, "year": year,
+          "records": n, "pct_with_income": round(have_income / max(1, n), 4),
           "pct_with_location": round(have_loc / max(1, n), 4),
           "known_parish_locations": known_parish, "companies_AB": companies,
           "wives": wives, "continuation_surnames": cont,
           "same_person_2nd_loc": same_p,
           "surname_alpha_monotonicity": mono, "pages": len(pages)}
-    (OUTD / "kalendern_records_QA.json").write_text(
+    (OUTD / f"kalendern_{year}_QA.json").write_text(
         json.dumps(qa, ensure_ascii=False, indent=2), encoding="utf-8")
     print("[parse] " + json.dumps(qa, ensure_ascii=False))
     print(f"[parse] wrote {out}")
@@ -237,4 +264,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(main(sys.argv[1:]))

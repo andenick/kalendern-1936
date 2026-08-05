@@ -45,23 +45,26 @@ pip install -r requirements.txt
 
 ### Environment variables
 
-Inputs are read from `DATA_ROOT`, outputs written to `OUTPUT_ROOT`. Both are honoured by
-every path-consuming module; the defaults keep everything inside the checkout, so an
-unconfigured clone behaves exactly as before. Source material is expected at
+Inputs are read from `DATA_ROOT`; **everything written** goes under `OUTPUT_ROOT` —
+final tables and reports *and* the intermediates (per-page words JSON, rendered page
+images, column crops, the bake-off crop manifest, the LoRA training pairs). `DATA_ROOT`
+is treated as read-only and the checkout is never written into, so pointing `OUTPUT_ROOT`
+at a scratch disk relocates the entire working set. Source material is expected at
 `<DATA_ROOT>/Inputs/...` (e.g. `Inputs/GUB0128142.pdf`, `Inputs/Images/`), matching the
-`source_pdf` / `image_dir` entries in `Technical/volumes.json`.
+`source_pdf` / `image_dir` entries in `Technical/volumes.json`. The one root that is not
+derived from these two is `GOLD_DIR` (see below).
 
 | Variable | Purpose | Default |
 |---|---|---|
-| `DATA_ROOT` | tree holding the source scans / PDFs, read as `<DATA_ROOT>/Inputs/...` | the repository root |
-| `OUTPUT_ROOT` | tree everything is written under | `<repo>/Outputs` |
+| `DATA_ROOT` | read-only tree holding the source scans / PDFs, read as `<DATA_ROOT>/Inputs/...` | the repository root |
+| `OUTPUT_ROOT` | tree everything is written under, intermediates included | `<repo>/Outputs` |
 | `NATIVE_PY` | Python interpreter for CPU OCR steps | current interpreter |
 | `CONSENSUS_HARNESS` | dir containing `consensus_entropy.py` (multi-engine fusion); a dependency-free fallback is embedded | unset → fallback |
 | `LLAMA_SERVER` | path to a llama.cpp `llama-server` build (VLM serving) | `llama-server.exe` on PATH |
 | `MODELS_DIR` | dir holding the GGUF OCR/VLM model files | `models` |
 | `SERVE_CONFIG` | path to the VLM serve config used by `Technical/vlm/serve_model.ps1` (copy `Technical/vlm/serve_config.json.example`) | `Technical/vlm/serve_config.json` |
 | `GPU_GUARD_PATTERN` | regex; if any `python.exe` command line matches, `serve_model.ps1` aborts instead of contending for the GPU | unset → no guard |
-| `GOLD_DIR` | human-verified gold pages (training/eval) | `data/gold` |
+| `GOLD_DIR` | human-verified gold pages (training/eval); a root of its own, resolved relative to the working directory when unset | `data/gold` |
 | `MODEL_DIR` | base model for LoRA fine-tuning | `models/LightOnOCR-2-1B` |
 | `EVAL_HARNESS` | dir containing eval `scorers` (optional) | unset |
 | `TESSERACT_EXE` | Tesseract binary | the standard Windows install path if present, else `tesseract` on `PATH` |
