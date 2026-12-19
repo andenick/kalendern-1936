@@ -1,0 +1,34 @@
+# Recorded exemptions for the Portable Paths checker (see the repository-portability standard).
+
+[[allow]]
+path = "CITATION.cff"
+reason = "Author name and personal-site link in citation metadata; allowed in public repositories by the author-identity policy"
+owner = "repository-maintainer"
+review_by = 2027-06-30
+
+[[allow]]
+path = "LICENSE"
+reason = "Copyright holder name and personal-site link; allowed in public repositories by the author-identity policy"
+owner = "repository-maintainer"
+review_by = 2027-06-30
+
+[[allow]]
+path = "Technical/pipeline/s3_fuse.py"
+pattern = "Bergstr.m, \\w+, l.rarinna"
+reason = "Invented sample directory record used in a self-test; the first name is not a private reference"
+owner = "repository-maintainer"
+review_by = 2027-06-30
+
+[[allow]]
+path = "Technical/pipeline/s5_correct.py"
+pattern = "Bergstr.m, \\w+, l.rarinna"
+reason = "Invented sample directory record used in a self-test; the first name is not a private reference"
+owner = "repository-maintainer"
+review_by = 2027-06-30
+
+[[allow]]
+path = "Technical/pipeline/s6_assemble.py"
+pattern = "Bergstr.m, \\w+, l.rarinna"
+reason = "Invented sample directory record used in a self-test; the first name is not a private reference"
+owner = "repository-maintainer"
+review_by = 2027-06-30

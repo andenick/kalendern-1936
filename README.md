@@ -73,7 +73,15 @@ the repository — it defaults to `<repo>/data/gold`, not to the working directo
 | `KRAKEN_MODELS` | dir of Kraken `*.mlmodel` recognition models | `Technical/experiments/kraken_models` |
 | `MEDIATOR_ENDPOINT` | served-VLM endpoint used by `gub/mediate_local.py --mode vlm` | `http://127.0.0.1:8080` |
 
-Copy `.env.example` to `.env` and edit if you prefer a dotenv file.
+Copy `.env.example` to `.env` and edit it (or export the variables in your shell), then check
+the setup:
+
+```bash
+python scripts/check_setup.py   # prints OK / MISSING <name>: <how to fix>; exit 1 if DATA_ROOT is missing
+```
+
+The folder locations are resolved in one module, `paths.py`: command-line value, environment
+variable, `.env`, then a default inside the repository.
 
 ### Run
 
