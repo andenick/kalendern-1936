@@ -1,20 +1,14 @@
-# Caller for the shared Portable Paths checker.
-# Manual trigger only for now. Once the shared checker repository is published, switch the trigger to
-# `on: [push, pull_request]`, fill in the repository and pin its full commit SHA; a push trigger before
-# then would fail because the checker is not reachable.
-#
-#   jobs:
-#     path-check:
-#       uses: <owner>/<checker-repo>/.github/workflows/path-check.yml@<full-commit-sha>
-#       with:
-#         visibility: public
-#         history: true
-#         checker_repository: <owner>/<checker-repo>
-#         checker_ref: <full-commit-sha>
 name: path-check
-on: workflow_dispatch
+# Private-path check (Portable Paths). Runs the shared checker at a pinned commit:
+# https://github.com/andenick/repo-portability
+on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
-  placeholder:
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo "path-check is not wired yet; see the comment at the top of this file."
+  path-check:
+    uses: andenick/repo-portability/.github/workflows/path-check.yml@03fd085e4c93eb3af341215c1f9a512652582aa0
+    with:
+      visibility: public
+      history: true
+      checker_repository: andenick/repo-portability
+      checker_ref: 03fd085e4c93eb3af341215c1f9a512652582aa0
